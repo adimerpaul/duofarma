@@ -1,0 +1,12 @@
+-- Usuarios del sistema (con soft delete)
+CREATE TABLE IF NOT EXISTS usuarios (
+    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nombre      VARCHAR(100) NOT NULL,
+    username    VARCHAR(50)  NOT NULL UNIQUE,
+    email       VARCHAR(150) NULL UNIQUE,
+    password    VARCHAR(255) NOT NULL,
+    rol         VARCHAR(20)  NOT NULL DEFAULT 'VENDEDOR', -- ADMIN | VENDEDOR
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted_at  DATETIME NULL -- soft delete
+);

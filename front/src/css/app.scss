@@ -1,0 +1,12 @@
+// Estilos globales
+:root {
+  --rosa-50: #fdf3f7;
+  --rosa-100: #f9e1ea;
+  --rosa-200: #f3c6d6;
+  --rosa-texto: #3d2230;
+}
+
+body {
+  color: var(--rosa-texto);
+  background: var(--rosa-50);
+}
