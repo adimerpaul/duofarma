@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Back · Farmacia DúoFarma</title>
+  <link rel="icon" type="image/jpeg" href="/logo.jpg" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #3d2230;
+      background: linear-gradient(135deg, #fdf3f7 0%, #f9e1ea 50%, #f6d3e0 100%);
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      padding: 32px 28px 24px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(194, 82, 127, 0.12);
+      border-radius: 20px;
+      box-shadow: 0 18px 45px rgba(155, 63, 99, 0.16);
+    }
+    .logo {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      box-shadow: 0 6px 18px rgba(155, 63, 99, 0.18);
+    }
+    h1 { margin: 14px 0 2px; font-size: 22px; color: #9b3f63; }
+    .sub { margin: 0; font-size: 14px; color: #7a6470; }
+    .estado {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 20px 0 16px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 600;
+      background: #f1f1f1;
+      color: #666;
+    }
+    .estado .punto { width: 9px; height: 9px; border-radius: 50%; background: #aaa; }
+    .estado.ok { background: #e6f5ee; color: #227a52; }
+    .estado.ok .punto { background: #2e9e6a; }
+    .estado.error { background: #fbe7ea; color: #a51f37; }
+    .estado.error .punto { background: #c62845; }
+    dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 16px;
+      margin: 0;
+      padding: 16px;
+      text-align: left;
+      font-size: 14px;
+      border-radius: 12px;
+      background: #fdf3f7;
+    }
+    dt { color: #7a6470; }
+    dd { margin: 0; font-weight: 600; text-align: right; }
+    footer { margin-top: 18px; font-size: 12px; color: #a08a95; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/logo.jpg" alt="Farmacia DúoFarma" class="logo" />
+    <h1>Back de Farmacia DúoFarma</h1>
+    <p class="sub">API del sistema · Rust</p>
+
+    <div id="estado" class="estado"><span class="punto"></span><span id="estado-texto">Verificando…</span></div>
+
+    <dl>
+      <dt>Versión</dt><dd id="version">—</dd>
+      <dt>Base de datos</dt><dd id="db">—</dd>
+      <dt>Hora del servidor</dt><dd id="hora">—</dd>
+      <dt>API</dt><dd>/api</dd>
+    </dl>
+
+    <footer>© <span id="anio"></span> Farmacia DúoFarma · Tu salud en nuestras manos</footer>
+  </main>
+
+  <script>
+    document.getElementById('anio').textContent = new Date().getFullYear();
+    const estado = document.getElementById('estado');
+    const texto = document.getElementById('estado-texto');
+
+    fetch('/api')
+      .then((r) => r.json())
+      .then((d) => {
+        const dbOk = d.base_de_datos === 'conectada';
+        estado.classList.add(dbOk ? 'ok' : 'error');
+        texto.textContent = dbOk ? 'Funcionando' : 'Sin conexión a la base de datos';
+        document.getElementById('version').textContent = d.version;
+        document.getElementById('db').textContent = d.base_de_datos;
+        document.getElementById('hora').textContent = d.hora_servidor;
+      })
+      .catch(() => {
+        estado.classList.add('error');
+        texto.textContent = 'No responde';
+      });
+  </script>
+</body>
+</html>

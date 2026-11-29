@@ -70,7 +70,7 @@
                   <span class="text-grey-7">Invertido:</span> <b>{{ bs(totalInvertido) }}</b>
                 </div>
                 <div class="col">
-                  <span class="text-grey-7">Última compra:</span>
+                  <span class="text-grey-7">Última compra:&nbsp;</span>
                   <b>{{ datos.compras[0] ? fecha(datos.compras[0].fecha) : '—' }}</b>
                 </div>
               </div>
@@ -139,13 +139,13 @@
                   <span class="text-grey-7">Ingresó:</span> <b>{{ bs(totalVentas) }}</b>
                 </div>
                 <div class="col">
-                  <span class="text-grey-7">Ganancia:</span>
+                  <span class="text-grey-7">Ganancia:&nbsp;</span>
                   <b :class="gananciaVentas >= 0 ? 'text-positive' : 'text-negative'">{{
                     bs(gananciaVentas)
                   }}</b>
                 </div>
                 <div class="col">
-                  <span class="text-grey-7">Última venta:</span>
+                  <span class="text-grey-7">Última venta:&nbsp;</span>
                   <b>{{ datos.ventas[0] ? fecha(datos.ventas[0].fecha) : '—' }}</b>
                 </div>
               </div>

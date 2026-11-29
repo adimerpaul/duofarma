@@ -16,7 +16,9 @@ pub async fn index(
     Extension(yo): Extension<UsuarioAuth>,
 ) -> Result<impl IntoResponse, AppError> {
     let tokens = Token::de_usuario(&db, yo.usuario_id).await?;
-    Ok(Json(json!({ "token_actual": yo.token_id, "tokens": tokens })))
+    Ok(Json(
+        json!({ "token_actual": yo.token_id, "tokens": tokens }),
+    ))
 }
 
 // DELETE /api/tokens/{id} -> cierra la sesión de ese dispositivo
@@ -29,7 +31,16 @@ pub async fn destroy(
     if !Token::eliminar(&db, id, yo.usuario_id).await? {
         return Err(AppError::new(StatusCode::NOT_FOUND, "Token no encontrado"));
     }
-    Audit::registrar(&db, &info, "token_revoked", "personal_access_tokens", id, None, None).await?;
+    Audit::registrar(
+        &db,
+        &info,
+        "token_revoked",
+        "personal_access_tokens",
+        id,
+        None,
+        None,
+    )
+    .await?;
     Ok(Json(json!({ "message": "Token eliminado" })))
 }
 
@@ -40,6 +51,17 @@ pub async fn destroy_all(
     info: InfoPeticion,
 ) -> Result<impl IntoResponse, AppError> {
     let cantidad = Token::eliminar_de_usuario(&db, yo.usuario_id).await?;
-    Audit::registrar(&db, &info, "logout_all", "usuarios", yo.usuario_id, None, None).await?;
-    Ok(Json(json!({ "message": "Sesiones cerradas", "cantidad": cantidad })))
+    Audit::registrar(
+        &db,
+        &info,
+        "logout_all",
+        "usuarios",
+        yo.usuario_id,
+        None,
+        None,
+    )
+    .await?;
+    Ok(Json(
+        json!({ "message": "Sesiones cerradas", "cantidad": cantidad }),
+    ))
 }

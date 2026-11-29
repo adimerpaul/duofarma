@@ -1,5 +1,11 @@
-pub mod audit_controller;
 pub mod auth_controller;
+pub mod cliente_controller;
+pub mod compra_controller;
+pub mod dashboard_controller;
 pub mod home_controller;
+pub mod producto_controller;
+pub mod proveedor_controller;
+pub mod sucursal_controller;
 pub mod token_controller;
 pub mod usuario_controller;
+pub mod venta_controller;

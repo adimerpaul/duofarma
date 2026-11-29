@@ -1,4 +1,5 @@
 use crate::errors::AppError;
+use crate::models::permiso::Permiso;
 use crate::models::token::Token;
 use axum::extract::{Request, State};
 use axum::http::StatusCode;
@@ -12,12 +13,28 @@ use sqlx::MySqlPool;
 pub struct UsuarioAuth {
     pub usuario_id: u64,
     pub token_id: u64,
-    pub rol: String,
+}
+
+impl UsuarioAuth {
+    // Como $this->authorize(): sin roles, cada usuario puede solo lo que tiene asignado
+    pub async fn exigir(&self, db: &MySqlPool, permiso: &str) -> Result<(), AppError> {
+        if Permiso::usuario_tiene(db, self.usuario_id, permiso).await? {
+            return Ok(());
+        }
+        Err(AppError::new(
+            StatusCode::FORBIDDEN,
+            &format!("No tienes el permiso \"{permiso}\""),
+        ))
+    }
 }
 
 // Genera un token aleatorio de 64 caracteres
 pub fn generar_token() -> String {
-    format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())
+    format!(
+        "{}{}",
+        uuid::Uuid::new_v4().simple(),
+        uuid::Uuid::new_v4().simple()
+    )
 }
 
 // En la base se guarda el HASH del token, no el token (igual que Sanctum)
@@ -43,24 +60,16 @@ pub async fn auth(
         .and_then(|valor| valor.strip_prefix("Bearer "))
         .ok_or_else(no_autorizado)?;
 
-    let (token_id, usuario_id, rol) = Token::buscar_valido(&db, &hash_token(token))
+    // Token vencido, revocado, o usuario eliminado/bloqueado -> 401
+    let (token_id, usuario_id) = Token::buscar_valido(&db, &hash_token(token))
         .await?
         .ok_or_else(no_autorizado)?;
 
     Token::marcar_uso(&db, token_id).await?;
 
-    req.extensions_mut().insert(UsuarioAuth { usuario_id, token_id, rol });
-    Ok(next.run(req).await)
-}
-
-// Middleware: solo administradores (se pone después de auth)
-pub async fn solo_admin(req: Request, next: Next) -> Result<Response, AppError> {
-    let es_admin = req
-        .extensions()
-        .get::<UsuarioAuth>()
-        .is_some_and(|u| u.rol == "ADMIN");
-    if !es_admin {
-        return Err(AppError::new(StatusCode::FORBIDDEN, "No tienes permiso para esta acción"));
-    }
+    req.extensions_mut().insert(UsuarioAuth {
+        usuario_id,
+        token_id,
+    });
     Ok(next.run(req).await)
 }

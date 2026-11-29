@@ -1,0 +1,206 @@
+use crate::auth::UsuarioAuth;
+use crate::errors::AppError;
+use crate::models::audit::Audit;
+use crate::models::cliente::Cliente;
+use crate::models::venta::{NuevaVenta, NuevoMovimiento, TIPOS_MOVIMIENTO, TIPOS_PAGO, Venta};
+use crate::peticion::InfoPeticion;
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use axum::response::IntoResponse;
+use axum::{Extension, Json};
+use chrono::{Local, NaiveDate};
+use serde::Deserialize;
+use serde_json::json;
+use sqlx::MySqlPool;
+
+fn no_encontrada() -> AppError {
+    AppError::new(StatusCode::NOT_FOUND, "Venta no encontrada")
+}
+
+fn invalido(mensaje: &str) -> AppError {
+    AppError::new(StatusCode::UNPROCESSABLE_ENTITY, mensaje)
+}
+
+#[derive(Deserialize)]
+pub struct ListarQuery {
+    desde: Option<NaiveDate>,
+    hasta: Option<NaiveDate>,
+    sucursal_id: Option<u64>, // vacío = todas las sucursales
+}
+
+// Toda venta, ingreso o egreso queda en la sucursal de quien lo registra
+async fn exigir_sucursal(db: &MySqlPool, usuario_id: u64) -> Result<(), AppError> {
+    let (sucursal,): (Option<u64>,) =
+        sqlx::query_as("SELECT sucursal_id FROM usuarios WHERE id = ?")
+            .bind(usuario_id)
+            .fetch_one(db)
+            .await?;
+    if sucursal.is_none() {
+        return Err(invalido(
+            "Tu usuario no tiene sucursal asignada. Pide que te asignen una en Usuarios.",
+        ));
+    }
+    Ok(())
+}
+
+// GET /api/ventas?desde=2026-11-01&hasta=2026-11-30 (por defecto: hoy)
+pub async fn index(
+    State(db): State<MySqlPool>,
+    Extension(yo): Extension<UsuarioAuth>,
+    Query(q): Query<ListarQuery>,
+) -> Result<impl IntoResponse, AppError> {
+    yo.exigir(&db, "Ver Ventas").await?;
+    let hoy = Local::now().date_naive();
+    let hasta = q.hasta.unwrap_or(hoy);
+    let desde = q.desde.unwrap_or(hasta);
+    Ok(Json(
+        Venta::entre_fechas(&db, desde, hasta, q.sucursal_id).await?,
+    ))
+}
+
+// GET /api/ventas/{id} -> cabecera + detalle
+pub async fn show(
+    State(db): State<MySqlPool>,
+    Extension(yo): Extension<UsuarioAuth>,
+    Path(id): Path<u64>,
+) -> Result<impl IntoResponse, AppError> {
+    yo.exigir(&db, "Ver Ventas").await?;
+    let venta = Venta::buscar(&db, id).await?.ok_or_else(no_encontrada)?;
+    let detalles = Venta::detalles(&db, id).await?;
+    Ok(Json(json!({ "venta": venta, "detalles": detalles })))
+}
+
+// POST /api/ventas
+pub async fn store(
+    State(db): State<MySqlPool>,
+    Extension(yo): Extension<UsuarioAuth>,
+    info: InfoPeticion,
+    Json(mut datos): Json<NuevaVenta>,
+) -> Result<impl IntoResponse, AppError> {
+    yo.exigir(&db, "Crear Ventas").await?;
+    exigir_sucursal(&db, yo.usuario_id).await?;
+    datos.tipo_pago = datos.tipo_pago.trim().to_uppercase();
+    if !TIPOS_PAGO.contains(&datos.tipo_pago.as_str()) {
+        return Err(invalido("Tipo de pago inválido (EFECTIVO, QR o MIXTO)"));
+    }
+    if datos.detalles.is_empty() {
+        return Err(invalido("Agregue al menos un producto a la venta"));
+    }
+    if datos.detalles.iter().any(|d| d.cantidad <= 0) {
+        return Err(invalido("La cantidad de cada producto debe ser mayor a 0"));
+    }
+    if datos
+        .detalles
+        .iter()
+        .any(|d| d.precio_venta.is_some_and(|p| !p.is_finite() || p < 0.0))
+    {
+        return Err(invalido("El precio de venta no puede ser negativo"));
+    }
+
+    // Cliente: S/N, uno existente (por CI/NIT) o uno nuevo
+    let (cliente_id, nombre) = Cliente::para_venta(
+        &db,
+        datos.cliente_ci_nit.as_deref(),
+        datos.cliente_nombre.as_deref(),
+        datos.cliente_email.as_deref(),
+    )
+    .await?;
+    datos.cliente_id = Some(cliente_id);
+    datos.cliente = Some(nombre);
+
+    let hoy = Local::now().date_naive();
+    let (id, total, efectivo, qr) = Venta::crear(&db, yo.usuario_id, hoy, &datos).await?;
+    Audit::registrar(
+        &db,
+        &info,
+        "created",
+        "ventas",
+        id,
+        None,
+        Some(json!(datos)),
+    )
+    .await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "message": "Venta registrada",
+            "id": id,
+            "total": total,
+            "monto_efectivo": efectivo,
+            "monto_qr": qr,
+        })),
+    ))
+}
+
+// POST /api/ventas/movimientos -> ingreso o egreso de caja (sin productos)
+pub async fn store_movimiento(
+    State(db): State<MySqlPool>,
+    Extension(yo): Extension<UsuarioAuth>,
+    info: InfoPeticion,
+    Json(mut m): Json<NuevoMovimiento>,
+) -> Result<impl IntoResponse, AppError> {
+    m.tipo = m.tipo.trim().to_uppercase();
+    m.tipo_pago = m.tipo_pago.trim().to_uppercase();
+    match m.tipo.as_str() {
+        "INGRESO" => yo.exigir(&db, "Registrar Ingresos").await?,
+        "EGRESO" => yo.exigir(&db, "Registrar Egresos").await?,
+        _ => return Err(invalido("Tipo inválido (INGRESO o EGRESO)")),
+    }
+    exigir_sucursal(&db, yo.usuario_id).await?;
+    debug_assert!(TIPOS_MOVIMIENTO.contains(&m.tipo.as_str()));
+    if m.concepto.trim().is_empty() {
+        return Err(invalido(
+            "Escriba el concepto (ej. pago de luz, venta de cartones)",
+        ));
+    }
+    if !m.monto.is_finite() || m.monto <= 0.0 {
+        return Err(invalido("El monto debe ser mayor a 0"));
+    }
+    if !TIPOS_PAGO.contains(&m.tipo_pago.as_str()) {
+        return Err(invalido("Tipo de pago inválido (EFECTIVO, QR o MIXTO)"));
+    }
+
+    let hoy = Local::now().date_naive();
+    let (id, efectivo, qr) = Venta::crear_movimiento(&db, yo.usuario_id, hoy, &m).await?;
+    Audit::registrar(&db, &info, "created", "ventas", id, None, Some(json!(m))).await?;
+
+    let texto = if m.tipo == "INGRESO" {
+        "Ingreso registrado"
+    } else {
+        "Egreso registrado"
+    };
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({ "message": texto, "id": id, "monto_efectivo": efectivo, "monto_qr": qr })),
+    ))
+}
+
+// PUT /api/ventas/{id}/anular -> el stock vuelve a los lotes
+pub async fn anular(
+    State(db): State<MySqlPool>,
+    Extension(yo): Extension<UsuarioAuth>,
+    info: InfoPeticion,
+    Path(id): Path<u64>,
+) -> Result<impl IntoResponse, AppError> {
+    yo.exigir(&db, "Anular Ventas").await?;
+    let venta = Venta::buscar(&db, id).await?.ok_or_else(no_encontrada)?;
+    if !Venta::anular(&db, id).await? {
+        return Err(invalido("Ya está anulado"));
+    }
+    Audit::registrar(
+        &db,
+        &info,
+        "cancelled",
+        "ventas",
+        id,
+        Some(json!({ "estado": "ACTIVO" })),
+        Some(json!({ "estado": "ANULADO" })),
+    )
+    .await?;
+    let texto = match venta.tipo.as_str() {
+        "INGRESO" => "Ingreso anulado",
+        "EGRESO" => "Egreso anulado",
+        _ => "Venta anulada",
+    };
+    Ok(Json(json!({ "message": texto })))
+}

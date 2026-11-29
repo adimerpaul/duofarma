@@ -1,4 +1,4 @@
-use crate::models::usuario::Usuario;
+use crate::seeder;
 use sqlx::migrate::MigrateDatabase;
 use sqlx::mysql::MySqlPoolOptions;
 use sqlx::{MySql, MySqlPool};
@@ -27,29 +27,14 @@ pub async fn conectar() -> MySqlPool {
         .expect("No se pudo conectar a MySQL");
 
     // Corre las migraciones de /migrations (como php artisan migrate)
-    sqlx::migrate!().run(&db).await.expect("Error en las migraciones");
+    sqlx::migrate!()
+        .run(&db)
+        .await
+        .expect("Error en las migraciones");
 
-    crear_admin(&db).await;
+    // Datos iniciales (como php artisan db:seed)
+    seeder::ejecutar(&db).await;
 
     println!("Conectado a MySQL");
     db
-}
-
-// Seeder: si no hay ningún usuario, crea el administrador con los datos del .env
-async fn crear_admin(db: &MySqlPool) {
-    let (cantidad,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM usuarios")
-        .fetch_one(db)
-        .await
-        .unwrap();
-    if cantidad > 0 {
-        return;
-    }
-
-    let username = env::var("ADMIN_USERNAME").unwrap_or("admin".to_string());
-    let password = env::var("ADMIN_PASSWORD").expect("Falta ADMIN_PASSWORD en .env");
-    let hash = bcrypt::hash(&password, 10).unwrap();
-    Usuario::crear(db, "Administrador", &username, None, &hash, "ADMIN")
-        .await
-        .expect("No se pudo crear el administrador");
-    println!("Usuario administrador '{username}' creado");
 }

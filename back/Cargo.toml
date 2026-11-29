@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-axum = "0.8.9"
+axum = { version = "0.8.9", features = ["multipart"] }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -14,7 +14,10 @@ dotenvy = "0.15"
 bcrypt = "0.17"
 sha2 = "0.10"
 uuid = { version = "1", features = ["v4"] }
-tower-http = { version = "0.6", features = ["cors"] }
+tower-http = { version = "0.6", features = ["cors", "fs"] }
+# Fotos: leer jpg/png/webp/gif y redimensionar (usuarios en jpg, productos en webp)
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+webp = { version = "0.3.1", default-features = false }
 
 # Optimiza las librerías (bcrypt, sqlx, etc.) aunque uses "cargo run".
 [profile.dev.package."*"]

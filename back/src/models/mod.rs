@@ -1,3 +1,12 @@
 pub mod audit;
+pub mod cliente;
+pub mod compra;
+pub mod historial;
+pub mod dashboard;
+pub mod permiso;
+pub mod producto;
+pub mod proveedor;
+pub mod sucursal;
 pub mod token;
 pub mod usuario;
+pub mod venta;

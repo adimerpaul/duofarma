@@ -17,7 +17,12 @@ const HORAS_DE_VIDA: i64 = 12; // una jornada de trabajo
 
 impl Token {
     // $usuario->createToken('nombre')
-    pub async fn crear(db: &MySqlPool, usuario_id: u64, nombre: &str, hash: &str) -> Result<u64, sqlx::Error> {
+    pub async fn crear(
+        db: &MySqlPool,
+        usuario_id: u64,
+        nombre: &str,
+        hash: &str,
+    ) -> Result<u64, sqlx::Error> {
         let resultado = sqlx::query(
             "INSERT INTO personal_access_tokens (usuario_id, nombre, token, expires_at)
              VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))",
@@ -31,14 +36,18 @@ impl Token {
         Ok(resultado.last_insert_id())
     }
 
-    // Devuelve (token_id, usuario_id, rol) si el token existe, no expiró
-    // y el usuario no está eliminado
-    pub async fn buscar_valido(db: &MySqlPool, hash: &str) -> Result<Option<(u64, u64, String)>, sqlx::Error> {
+    // Devuelve (token_id, usuario_id) si el token existe, no expiró
+    // y el usuario no está eliminado ni bloqueado
+    pub async fn buscar_valido(
+        db: &MySqlPool,
+        hash: &str,
+    ) -> Result<Option<(u64, u64)>, sqlx::Error> {
         sqlx::query_as(
-            "SELECT t.id, t.usuario_id, u.rol
+            "SELECT t.id, t.usuario_id
              FROM personal_access_tokens t
              JOIN usuarios u ON u.id = t.usuario_id
-             WHERE t.token = ? AND t.expires_at > NOW() AND u.deleted_at IS NULL",
+             WHERE t.token = ? AND t.expires_at > NOW()
+               AND u.deleted_at IS NULL AND u.bloqueado = FALSE",
         )
         .bind(hash)
         .fetch_optional(db)
@@ -63,11 +72,12 @@ impl Token {
 
     // Borra un token -> ese dispositivo queda desconectado
     pub async fn eliminar(db: &MySqlPool, id: u64, usuario_id: u64) -> Result<bool, sqlx::Error> {
-        let resultado = sqlx::query("DELETE FROM personal_access_tokens WHERE id = ? AND usuario_id = ?")
-            .bind(id)
-            .bind(usuario_id)
-            .execute(db)
-            .await?;
+        let resultado =
+            sqlx::query("DELETE FROM personal_access_tokens WHERE id = ? AND usuario_id = ?")
+                .bind(id)
+                .bind(usuario_id)
+                .execute(db)
+                .await?;
         Ok(resultado.rows_affected() > 0)
     }
 
