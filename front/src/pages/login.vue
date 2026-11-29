@@ -17,7 +17,32 @@
 
             <q-separator inset class="q-my-sm" />
 
-            <q-card-section class="q-pt-sm">
+            <!-- Cambio de contraseña obligatorio (usuario nuevo o contraseña restablecida) -->
+            <q-card-section v-if="cambiarPassword" class="q-pt-sm">
+              <div class="row items-center q-mb-xs">
+                <q-icon name="lock_reset" color="warning" size="22px" class="q-mr-sm" />
+                <span class="text-subtitle1 text-weight-bold">Cambia tu contraseña</span>
+              </div>
+              <q-banner rounded dense class="bg-orange-1 text-orange-9 q-mb-md">
+                Hola {{ auth.user?.nombre }}. Por seguridad debes crear una contraseña nueva antes
+                de continuar.
+              </q-banner>
+              <CambiarPassword
+                :actual-conocida="password || null"
+                texto-boton="Guardar y entrar"
+                @cambiada="entrar"
+              />
+              <q-btn
+                flat
+                no-caps
+                color="grey-7"
+                label="Usar otra cuenta"
+                class="full-width q-mt-sm"
+                @click="otraCuenta"
+              />
+            </q-card-section>
+
+            <q-card-section v-else class="q-pt-sm">
               <div class="text-subtitle1 text-weight-bold">Iniciar sesión</div>
               <div class="text-body2 text-grey-7 q-mb-md">Ingresa con tu usuario y contraseña.</div>
 
@@ -82,6 +107,7 @@ import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from '@/stores/auth';
 import { mensajeError } from '@/boot/axios';
+import CambiarPassword from '@/components/CambiarPassword.vue';
 
 const $q = useQuasar();
 const router = useRouter();
@@ -93,17 +119,38 @@ const verPassword = ref(false);
 const cargando = ref(false);
 const anio = new Date().getFullYear();
 
+// Se queda fija hasta salir de la página (no vuelve al formulario al guardar)
+const cambiarPassword = ref(auth.isLogged && auth.debeCambiarPassword);
+
+async function entrar() {
+  $q.notify({
+    type: 'positive',
+    message: `Bienvenido, ${auth.user?.nombre ?? ''}`,
+    position: 'top',
+  });
+  await router.replace('/');
+}
+
 async function ingresar() {
   cargando.value = true;
   try {
     await auth.login(usuario.value.trim(), password.value);
-    $q.notify({ type: 'positive', message: `Bienvenido, ${auth.user?.nombre ?? ''}`, position: 'top' });
-    await router.push('/');
+    if (auth.debeCambiarPassword) {
+      cambiarPassword.value = true; // primero debe crear su contraseña
+      return;
+    }
+    await entrar();
   } catch (error) {
     $q.notify({ type: 'negative', message: mensajeError(error), position: 'top' });
   } finally {
     cargando.value = false;
   }
+}
+
+async function otraCuenta() {
+  await auth.logout().catch(() => undefined);
+  password.value = '';
+  cambiarPassword.value = false;
 }
 </script>
 

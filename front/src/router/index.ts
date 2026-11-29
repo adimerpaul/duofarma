@@ -6,7 +6,9 @@ import {
   createWebHashHistory,
   createWebHistory,
 } from 'vue-router';
+import { Notify } from 'quasar';
 import { useAuthStore } from '@/stores/auth';
+import { permisoParaRuta } from '@/utils/permisos';
 
 /*
  * If not building with SSR mode, you can
@@ -34,11 +36,26 @@ export default defineRouter((/* { store, ssrContext } */) => {
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE),
   });
 
-  // Sin sesión -> al login. Con sesión -> no vuelve al login.
   Router.beforeEach((to) => {
     const auth = useAuthStore();
-    if (to.path === '/login') return auth.isLogged ? '/' : true;
-    return auth.isLogged ? true : '/login';
+
+    // El login muestra el cambio de contraseña si es obligatorio
+    if (to.path === '/login') return auth.isLogged && !auth.debeCambiarPassword ? '/' : true;
+
+    // Sin sesión, o con contraseña pendiente de cambiar -> al login
+    if (!auth.isLogged || auth.debeCambiarPassword) return '/login';
+
+    // Sin el permiso de la ruta -> al inicio
+    const permiso = permisoParaRuta(to.path);
+    if (!auth.can(permiso)) {
+      Notify.create({
+        type: 'negative',
+        message: 'No tienes permiso para entrar ahí',
+        position: 'top',
+      });
+      return '/';
+    }
+    return true;
   });
 
   // enable HMR for it

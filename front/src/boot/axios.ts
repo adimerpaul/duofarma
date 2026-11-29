@@ -1,4 +1,4 @@
-import { defineBoot } from '#q-app/wrappers';
+import { defineBoot } from '#q-app';
 import axios, { type AxiosInstance } from 'axios';
 import { useAuthStore } from '@/stores/auth';
 
@@ -36,7 +36,10 @@ export default defineBoot(({ app, router }) => {
 });
 
 // Mensaje de error que devuelve la API: {"message": "..."}
-export function mensajeError(error: unknown, porDefecto = 'Error de conexión con el servidor'): string {
+export function mensajeError(
+  error: unknown,
+  porDefecto = 'Error de conexión con el servidor',
+): string {
   if (axios.isAxiosError<{ message?: string }>(error)) {
     return error.response?.data?.message ?? porDefecto;
   }

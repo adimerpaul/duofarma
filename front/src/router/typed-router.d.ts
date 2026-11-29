@@ -14,12 +14,15 @@ import type {
   ParamValueZeroOrMore,
   ParamValueZeroOrOne,
 } from 'vue-router'
-import type { _ExtractParamParserType } from 'vue-router/experimental';
+import type {
+  _ExtractParamParserType,
+} from 'vue-router/experimental'
 
 declare module 'vue-router' {
   interface TypesConfig {
-    ParamParsers: never;
-    RouteNamedMap: import('vue-router/auto-routes').RouteNamedMap;
+    _ParamParsers: {}
+    RouteNamedMap: import('vue-router/auto-routes').RouteNamedMap
+    _RouteFileInfoMap: import('vue-router/auto-routes')._RouteFileInfoMap
   }
 }
 
@@ -33,29 +36,125 @@ declare module 'vue-router/auto-routes' {
       '/',
       Record<never, never>,
       Record<never, never>,
-      '//(index)' | '//second'
-    >;
+      | '//(index)'
+      | '//clientes'
+      | '//compras/'
+      | '//compras/nueva'
+      | '//perfil'
+      | '//productos/'
+      | '//proveedores'
+      | '//sucursales'
+      | '//usuarios/'
+      | '//vencimientos/por-vencer'
+      | '//vencimientos/vencidos'
+      | '//ventas/'
+      | '//ventas/nueva'
+    >,
     '//(index)': RouteRecordInfo<
       '//(index)',
       '/',
       Record<never, never>,
       Record<never, never>,
-      never
-    >;
-    '//second': RouteRecordInfo<
-      '//second',
-      '/second',
+      | never
+    >,
+    '//clientes': RouteRecordInfo<
+      '//clientes',
+      '/clientes',
       Record<never, never>,
       Record<never, never>,
-      never
-    >;
+      | never
+    >,
+    '//compras/': RouteRecordInfo<
+      '//compras/',
+      '/compras',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//compras/nueva': RouteRecordInfo<
+      '//compras/nueva',
+      '/compras/nueva',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//perfil': RouteRecordInfo<
+      '//perfil',
+      '/perfil',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//productos/': RouteRecordInfo<
+      '//productos/',
+      '/productos',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//proveedores': RouteRecordInfo<
+      '//proveedores',
+      '/proveedores',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//sucursales': RouteRecordInfo<
+      '//sucursales',
+      '/sucursales',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//usuarios/': RouteRecordInfo<
+      '//usuarios/',
+      '/usuarios',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//vencimientos/por-vencer': RouteRecordInfo<
+      '//vencimientos/por-vencer',
+      '/vencimientos/por-vencer',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//vencimientos/vencidos': RouteRecordInfo<
+      '//vencimientos/vencidos',
+      '/vencimientos/vencidos',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//ventas/': RouteRecordInfo<
+      '//ventas/',
+      '/ventas',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
+    '//ventas/nueva': RouteRecordInfo<
+      '//ventas/nueva',
+      '/ventas/nueva',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/[...path]': RouteRecordInfo<
       '/[...path]',
       '/:path(.*)',
       { path: ParamValue<true> },
       { path: ParamValue<false> },
-      never
-    >;
+      | never
+    >,
+    '/login': RouteRecordInfo<
+      '/login',
+      '/login',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
   }
 
   /**
@@ -70,21 +169,146 @@ declare module 'vue-router/auto-routes' {
    */
   export interface _RouteFileInfoMap {
     'src/pages/index.vue': {
-      routes: '/' | '//(index)' | '//second';
-      views: 'default';
-    };
+      routes:
+        | '/'
+        | '//(index)'
+        | '//clientes'
+        | '//compras/'
+        | '//compras/nueva'
+        | '//perfil'
+        | '//productos/'
+        | '//proveedores'
+        | '//sucursales'
+        | '//usuarios/'
+        | '//vencimientos/por-vencer'
+        | '//vencimientos/vencidos'
+        | '//ventas/'
+        | '//ventas/nueva'
+      views:
+        | 'default'
+      pathParamNames:
+        | never
+    }
     'src/pages/index/(index).vue': {
-      routes: '//(index)';
-      views: never;
-    };
-    'src/pages/index/second.vue': {
-      routes: '//second';
-      views: never;
-    };
+      routes:
+        | '//(index)'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/clientes.vue': {
+      routes:
+        | '//clientes'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/compras/index.vue': {
+      routes:
+        | '//compras/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/compras/nueva.vue': {
+      routes:
+        | '//compras/nueva'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/perfil.vue': {
+      routes:
+        | '//perfil'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/productos/index.vue': {
+      routes:
+        | '//productos/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/proveedores.vue': {
+      routes:
+        | '//proveedores'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/sucursales.vue': {
+      routes:
+        | '//sucursales'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/usuarios/index.vue': {
+      routes:
+        | '//usuarios/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/vencimientos/por-vencer.vue': {
+      routes:
+        | '//vencimientos/por-vencer'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/vencimientos/vencidos.vue': {
+      routes:
+        | '//vencimientos/vencidos'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/ventas/index.vue': {
+      routes:
+        | '//ventas/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/ventas/nueva.vue': {
+      routes:
+        | '//ventas/nueva'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
     'src/pages/[...path].vue': {
-      routes: '/[...path]';
-      views: never;
-    };
+      routes:
+        | '/[...path]'
+      views:
+        | never
+      pathParamNames:
+        | 'path'
+    }
+    'src/pages/login.vue': {
+      routes:
+        | '/login'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
   }
 
   /**
@@ -94,7 +318,9 @@ declare module 'vue-router/auto-routes' {
    * @internal
    */
   export type _RouteNamesForFilePath<FilePath extends string> =
-    _RouteFileInfoMap extends Record<FilePath, infer Info> ? Info['routes'] : keyof RouteNamedMap;
+    _RouteFileInfoMap extends Record<FilePath, infer Info>
+      ? Info['routes']
+      : keyof RouteNamedMap
 }
 
-export {};
+export {}

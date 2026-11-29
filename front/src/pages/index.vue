@@ -11,24 +11,38 @@
           aria-label="Menú"
           @click="drawer = !drawer"
         />
-        <div class="text-subtitle1 text-weight-medium q-ml-sm">Farmacia DúoFarma</div>
+        <div class="text-subtitle1 text-weight-medium q-ml-sm gt-xs">Farmacia DúoFarma</div>
+
+        <!-- Sucursal donde trabaja el usuario: todo lo que venda queda en ella -->
+        <div class="header-sucursal row items-center no-wrap q-ml-sm">
+          <q-icon name="store" size="18px" class="q-mr-xs" />
+          <span class="ellipsis">{{ auth.user?.sucursal ?? 'Sin sucursal' }}</span>
+          <q-tooltip>Sucursal donde trabajas: tus ventas se registran aquí</q-tooltip>
+        </div>
 
         <q-space />
+
+        <CampanaVencimientos class="q-mr-sm" />
 
         <q-btn-dropdown flat no-caps dropdown-icon="expand_more">
           <template #label>
             <div class="header-user row items-center no-wrap">
-              <q-avatar size="28px" color="primary" text-color="white">{{ iniciales }}</q-avatar>
-              <div class="text-left q-ml-sm" style="line-height: 1.1">
-                <div class="ellipsis" style="max-width: 140px">{{ auth.user?.nombre }}</div>
-                <div class="text-caption text-grey-7">{{ rol }}</div>
+              <UsuarioAvatar :nombre="auth.user?.nombre" :avatar="auth.user?.avatar" size="30px" />
+              <div class="text-left q-ml-sm gt-xs" style="line-height: 1.1">
+                <div class="ellipsis" style="max-width: 150px">{{ auth.user?.nombre }}</div>
+                <div class="text-caption text-grey-7">@{{ auth.user?.username }}</div>
               </div>
             </div>
           </template>
 
-          <q-list style="min-width: 180px">
+          <q-list style="min-width: 200px">
+            <q-item clickable v-close-popup to="/perfil">
+              <q-item-section avatar><q-icon name="account_circle" /></q-item-section>
+              <q-item-section>Mi perfil</q-item-section>
+            </q-item>
+            <q-separator />
             <q-item clickable v-close-popup @click="salir">
-              <q-item-section avatar><q-icon name="logout" /></q-item-section>
+              <q-item-section avatar><q-icon name="logout" color="negative" /></q-item-section>
               <q-item-section>Salir</q-item-section>
             </q-item>
           </q-list>
@@ -37,7 +51,7 @@
     </q-header>
 
     <!-- MENÚ LATERAL -->
-    <q-drawer v-model="drawer" show-if-above :width="236" :breakpoint="700" class="app-drawer">
+    <q-drawer v-model="drawer" show-if-above :width="196" :breakpoint="700" class="app-drawer">
       <q-scroll-area class="fit">
         <div class="drawer-shell">
           <div class="drawer-brand">
@@ -48,28 +62,31 @@
             </div>
           </div>
 
-          <div class="drawer-eyebrow">Módulos</div>
-
-          <q-list dense>
-            <q-item
-              v-for="link in linksVisibles"
-              :key="link.to"
-              :to="link.to"
-              exact
-              clickable
-              dense
-              class="drawer-link"
-              active-class="drawer-link--active"
-            >
-              <q-item-section avatar class="drawer-link__icon">
-                <q-icon :name="link.icon" size="18px" />
-              </q-item-section>
-              <q-item-section>{{ link.titulo }}</q-item-section>
-            </q-item>
-          </q-list>
+          <template v-for="seccion in seccionesVisibles" :key="seccion.titulo">
+            <div class="drawer-eyebrow">{{ seccion.titulo }}</div>
+            <q-list dense>
+              <q-item
+                v-for="link in seccion.links"
+                :key="link.to"
+                :to="link.to"
+                :exact="link.to === '/' || tieneSubEnlace(link.to)"
+                clickable
+                dense
+                class="drawer-link"
+                active-class="drawer-link--active"
+              >
+                <q-item-section avatar class="drawer-link__icon">
+                  <q-icon :name="link.icon" size="18px" />
+                </q-item-section>
+                <q-item-section>{{ link.titulo }}</q-item-section>
+              </q-item>
+            </q-list>
+          </template>
 
           <q-item clickable dense class="drawer-logout" @click="salir">
-            <q-item-section avatar class="drawer-link__icon"><q-icon name="logout" size="18px" /></q-item-section>
+            <q-item-section avatar class="drawer-link__icon">
+              <q-icon name="logout" size="18px" />
+            </q-item-section>
             <q-item-section>Salir</q-item-section>
           </q-item>
 
@@ -89,13 +106,9 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from '@/stores/auth';
-
-interface Link {
-  titulo: string;
-  icon: string;
-  to: string;
-  soloAdmin?: boolean;
-}
+import { menu } from '@/utils/permisos';
+import UsuarioAvatar from '@/components/UsuarioAvatar.vue';
+import CampanaVencimientos from '@/components/CampanaVencimientos.vue';
 
 const $q = useQuasar();
 const router = useRouter();
@@ -104,24 +117,19 @@ const auth = useAuthStore();
 const drawer = ref(false);
 const version = import.meta.env.VITE_VERSION;
 
-// Aquí se irán agregando los módulos (productos, ventas, compras...)
-const links: Link[] = [{ titulo: 'Inicio', icon: 'dashboard', to: '/' }];
-
-const linksVisibles = computed(() => links.filter((l) => !l.soloAdmin || auth.isAdmin));
-
-const rol = computed(() => (auth.user?.rol === 'ADMIN' ? 'Administrador' : 'Vendedor'));
-
-const iniciales = computed(() =>
-  (auth.user?.nombre ?? '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase(),
+// Solo las secciones/enlaces que el usuario tiene permiso de ver
+const seccionesVisibles = computed(() =>
+  menu
+    .map((s) => ({ ...s, links: s.links.filter((l) => auth.can(l.permiso)) }))
+    .filter((s) => s.links.length > 0),
 );
 
-// Valida que el token siga vigente (si no, el interceptor manda al login)
+// "/ventas" no debe quedar marcado en "/ventas/nueva" (que tiene su propio enlace)
+const tieneSubEnlace = (to: string) =>
+  menu.some((s) => s.links.some((l) => l.to.startsWith(to + '/')));
+
+// Refresca datos y permisos (si cambiaron, el menú se actualiza; si el token
+// ya no sirve, el interceptor manda al login)
 onMounted(() => {
   auth.cargarUsuario().catch(() => undefined);
 });
@@ -150,7 +158,17 @@ function salir() {
 .header-user {
   background: var(--rosa-50);
   border-radius: 99px;
-  padding: 3px 12px 3px 4px;
+  padding: 3px 12px 3px 3px;
+}
+.header-sucursal {
+  max-width: 240px;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--q-primary);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
 
 .app-drawer,
@@ -160,36 +178,36 @@ function salir() {
 }
 .drawer-shell {
   min-height: 100%;
-  padding: 8px;
+  padding: 6px;
 }
 .drawer-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px;
-  margin-bottom: 8px;
-  border-radius: 12px;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 2px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .drawer-brand__logo {
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   object-fit: cover;
   background: #fff;
 }
 .drawer-brand__title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 .drawer-brand__caption {
-  font-size: 11px;
+  font-size: 10px;
   color: rgba(255, 255, 255, 0.75);
 }
 .drawer-eyebrow {
-  padding: 4px 8px;
-  font-size: 10px;
+  padding: 6px 8px 1px;
+  font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -197,12 +215,15 @@ function salir() {
 }
 .drawer-link {
   margin: 1px 0;
+  min-height: 30px;
+  padding: 0 8px;
   border-radius: 8px;
   color: rgba(255, 255, 255, 0.88);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .drawer-link__icon {
-  min-width: 30px;
+  min-width: 26px;
+  padding-right: 6px;
 }
 .drawer-link--active {
   background: rgba(255, 255, 255, 0.2);
@@ -211,15 +232,17 @@ function salir() {
   font-weight: 600;
 }
 .drawer-logout {
-  margin-top: 10px;
+  margin-top: 8px;
+  min-height: 30px;
+  padding: 0 8px;
   border-radius: 8px;
   color: #ffe3ec;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .drawer-footer {
-  padding: 10px 8px 4px;
+  padding: 6px 8px 2px;
   font-size: 10px;
   color: rgba(255, 255, 255, 0.6);
 }
