@@ -2,43 +2,8 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="2c4ca76a-b334-4c8a-88c2-56d226828aea" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/back/.env.example" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/back/.gitignore" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/Cargo.lock" beforeDir="false" afterPath="$PROJECT_DIR$/back/Cargo.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/Cargo.toml" beforeDir="false" afterPath="$PROJECT_DIR$/back/Cargo.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/build.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/build.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/auth.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/auth.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/controllers/audit_controller.rs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/controllers/auth_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/auth_controller.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/controllers/home_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/home_controller.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/controllers/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/controllers/token_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/token_controller.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/controllers/usuario_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/usuario_controller.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/database.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/database.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/errors.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/errors.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/main.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/main.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/models/audit.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/audit.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/models/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/mod.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/models/token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/token.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/models/usuario.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/usuario.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/routes.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/routes.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/favicon.ico" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-180x180.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/favicon-128x128.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/favicon-16x16.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/favicon-32x32.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/favicon-96x96.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/quasar.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/quasar.config.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src/boot/axios.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/boot/axios.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src/pages/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src/pages/index/(index).vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/(index).vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src/pages/login.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/login.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src/router/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/router/index.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src/router/typed-router.d.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/router/typed-router.d.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src/stores/auth.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/stores/auth.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/front/.gitignore" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -51,6 +16,18 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "adimerpaul"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/adimerpaul/duofarma.git",
+    "accountId": "137b66d7-ab27-4e96-b32d-b98ea24a59a4"
+  }
+}]]></component>
   <component name="PhpWorkspaceProjectConfiguration" interpreter_name="$PROJECT_DIR$/../../xampp8.2/php/php.exe" />
   <component name="ProjectColorInfo"><![CDATA[{
   "customColor": "",
@@ -71,6 +48,8 @@
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "dart.analysis.tool.window.visible": "false",
     "git-widget-placeholder": "master",
+    "node.js.detected.package.eslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
     "nodejs_package_manager_path": "npm",
     "vue.rearranger.settings.migration": "true"
   }
@@ -90,7 +69,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1795958012968</updated>
-      <workItem from="1795958014357" duration="5159000" />
+      <workItem from="1795958014357" duration="6903000" />
     </task>
     <servers />
   </component>

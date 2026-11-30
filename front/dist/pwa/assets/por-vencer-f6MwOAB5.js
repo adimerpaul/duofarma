@@ -1,0 +1,1 @@
+import{M as e,h as t,l as n}from"./runtime-core.esm-bundler-DTBYMtrS.js";import{t as r}from"./VencimientosTabla-BjP7-tlk.js";var i=t({__name:`por-vencer`,setup(t){return(t,i)=>(e(),n(r,{vencidos:!1}))}});export{i as default};
