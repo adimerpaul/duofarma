@@ -12,7 +12,11 @@
           <div class="col-12 col-sm">
             <q-input
               v-model="buscar"
-              placeholder="Buscar producto (nombre, genérico, marca o código)"
+              :placeholder="
+                conGenerico
+                  ? 'Buscar producto (nombre, genérico, marca o código)'
+                  : 'Buscar producto (nombre, marca o código)'
+              "
               dense
               outlined
               clearable
@@ -25,6 +29,9 @@
           </div>
           <div class="col-auto">
             <q-toggle v-model="soloConStock" label="Solo con stock" dense size="sm" />
+            <q-toggle v-model="conGenerico" label="Genérico" dense size="sm" class="q-ml-sm">
+              <q-tooltip>Buscar también por nombre genérico (principio activo)</q-tooltip>
+            </q-toggle>
           </div>
           <div class="col-auto">
             <q-btn
@@ -39,7 +46,27 @@
               <q-tooltip>Actualizar productos</q-tooltip>
             </q-btn>
           </div>
+          <div v-if="puedeCrearProducto" class="col-auto">
+            <q-btn
+              unelevated
+              dense
+              no-caps
+              color="secondary"
+              icon="add_box"
+              label="Producto rápido"
+              class="q-px-sm"
+              @click="productoRapido = true"
+            >
+              <q-tooltip>Crear un producto nuevo y agregarlo a la venta</q-tooltip>
+            </q-btn>
+          </div>
         </div>
+
+        <ProductoRapidoDialog
+          v-model="productoRapido"
+          :nombre-inicial="buscar ?? ''"
+          @listo="alCrearProducto"
+        />
 
         <div v-if="paginas > 1" class="flex flex-center q-mb-xs">
           <q-pagination
@@ -61,10 +88,17 @@
               :class="{
                 'producto--en-canasta': enCanasta(p.id),
                 'producto--sin-stock': p.stock <= 0,
+                'producto--soltar': soltandoSobre === p.id,
               }"
               @click="agregar(p)"
+              @dragover="(e: DragEvent) => alArrastrar(e, p)"
+              @dragleave="(e: DragEvent) => alSalir(e, p)"
+              @drop.prevent.stop="(e: DragEvent) => alSoltar(e, p)"
             >
               <div class="producto__img">
+                <div v-if="subiendoFoto.has(p.id)" class="producto__subiendo">
+                  <q-spinner size="28px" color="primary" />
+                </div>
                 <img
                   v-if="imagenProductoUrl(p.imagen) && !fallidas.has(p.id)"
                   :src="imagenProductoUrl(p.imagen)!"
@@ -149,6 +183,7 @@
                     :class="{ 'precio--cambiado': it.precio_venta !== it.precio_lista }"
                     :error="!precioValido(it)"
                     @focus="($event.target as HTMLInputElement).select()"
+                    @update:model-value="precioCambiado(it)"
                   >
                     <q-tooltip v-if="it.precio_venta !== it.precio_lista">
                       Precio de lista: {{ bs(it.precio_lista) }}
@@ -160,6 +195,17 @@
                   </span>
                   <span v-else>stock {{ it.stock }}</span>
                 </div>
+                <!-- Precio distinto al de lista: puede quedar para la próxima venta -->
+                <q-checkbox
+                  v-if="
+                    puedeCambiarPrecio && it.precio_venta !== it.precio_lista && precioValido(it)
+                  "
+                  v-model="it.nuevo_precio"
+                  dense
+                  size="xs"
+                  class="nuevo-precio"
+                  :label="`Guardar ${bs(it.precio_venta)} como nuevo precio (antes ${bs(it.precio_lista)})`"
+                />
               </div>
               <div class="renglon__cantidad">
                 <q-btn flat round dense size="xs" icon="remove" @click="cambiar(it, -1)" />
@@ -176,7 +222,23 @@
                 />
                 <q-btn flat round dense size="xs" icon="add" @click="cambiar(it, 1)" />
               </div>
-              <div class="renglon__subtotal">{{ monto(subtotal(it)) }}</div>
+              <div class="renglon__subtotal">
+                <!-- Se puede escribir el total del renglón: calcula el precio unitario -->
+                <input
+                  :value="subtotal(it).toFixed(2)"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="subtotal-input"
+                  title="Escribe el total y se calcula el precio (total ÷ cantidad)"
+                  @focus="($event.target as HTMLInputElement).select()"
+                  @change="fijarSubtotal(it, $event)"
+                  @keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+                />
+                <div v-if="verGanancias" class="ganancia" :class="colorGanancia(gananciaDe(it))">
+                  {{ gananciaDe(it) >= 0 ? '+' : '' }}{{ monto(gananciaDe(it)) }}
+                </div>
+              </div>
               <q-btn
                 flat
                 round
@@ -196,6 +258,21 @@
                 <div class="resumen__titulo">TOTAL A COBRAR</div>
                 <div class="text-caption text-grey-7" style="line-height: 1.1">
                   {{ canasta.length }} productos · {{ unidadesTotal }} unidades
+                </div>
+                <div
+                  v-if="verGanancias && canasta.length"
+                  class="text-caption text-weight-bold"
+                  :class="colorGanancia(gananciaTotal)"
+                  style="line-height: 1.2"
+                >
+                  <q-icon name="trending_up" size="13px" /> Ganas Bs {{ monto(gananciaTotal) }}
+                  <span v-if="total > 0" class="text-grey-7 text-weight-regular"
+                    >({{ ((gananciaTotal / total) * 100).toFixed(1) }}%)</span
+                  >
+                  <q-tooltip>
+                    Precio de venta menos el costo de compra de cada producto (el costo real sale
+                    del lote que se descuenta).
+                  </q-tooltip>
                 </div>
               </div>
               <div class="resumen__monto"><small>Bs</small> {{ monto(total) }}</div>
@@ -405,8 +482,11 @@ import type { Paginado, Producto } from '@/types/producto';
 import type { DetalleVenta, TipoPago, Venta } from '@/types/venta';
 import type { Cliente } from '@/types/cliente';
 import ProductoFoto from '@/components/ProductoFoto.vue';
+import ProductoRapidoDialog from '@/components/ProductoRapidoDialog.vue';
 import { imprimirVenta } from '@/utils/ticket';
+import { arrastraImagen, errorFoto, imagenSoltada, subirFotoProducto } from '@/utils/soltarImagen';
 import { useRoute, useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
 
 interface Item {
   producto_id: number;
@@ -416,6 +496,8 @@ interface Item {
   stock: number;
   precio_venta: number; // editable al vender
   precio_lista: number; // el del catálogo
+  precio_compra: number; // costo (para mostrar la ganancia)
+  nuevo_precio: boolean; // guardar precio_venta como nuevo precio del producto
   cantidad: number;
 }
 
@@ -427,6 +509,8 @@ const $q = useQuasar();
 // Productos
 const buscar = ref<string | null>('');
 const soloConStock = ref(false);
+// Por defecto se busca por nombre, marca o código (no por genérico)
+const conGenerico = ref(false);
 const productos = ref<Producto[]>([]);
 const pagina = ref(1);
 const paginas = ref(1);
@@ -493,6 +577,10 @@ async function cargarRehacer(id: number) {
           stock: p.stock,
           precio_venta: x.precio,
           precio_lista: p.precio_venta,
+          precio_compra: p.precio_compra,
+          // Al corregir una venta el precio viene de la venta anterior: no se
+          // guarda como nuevo precio salvo que el usuario lo cambie
+          nuevo_precio: false,
           cantidad: x.cantidad,
         } satisfies Item;
       }),
@@ -552,6 +640,7 @@ async function cargar() {
         buscar: buscar.value ?? '',
         activos: true,
         con_stock: soloConStock.value,
+        generico: conGenerico.value,
         pagina: pagina.value,
         por_pagina: POR_PAGINA,
       },
@@ -570,7 +659,7 @@ async function cargar() {
   }
 }
 
-watch([buscar, soloConStock], () => {
+watch([buscar, soloConStock, conGenerico], () => {
   pagina.value = 1;
   void cargar();
 });
@@ -593,8 +682,95 @@ function agregar(p: Producto) {
     stock: p.stock,
     precio_venta: p.precio_venta,
     precio_lista: p.precio_venta,
+    precio_compra: p.precio_compra,
+    nuevo_precio: false,
     cantidad: 1,
   });
+}
+
+// ── Precio y ganancia al vender ──
+const auth = useAuthStore();
+const verGanancias = computed(() => auth.can('Ver Ganancias'));
+const puedeCambiarPrecio = computed(() => auth.can('Editar Productos'));
+
+// ── Arrastrar una imagen sobre una tarjeta cambia la foto del producto ──
+// (soltar no agrega a la canasta: el drop no dispara el clic)
+const soltandoSobre = ref<number | null>(null);
+const subiendoFoto = reactive(new Set<number>());
+
+function alArrastrar(e: DragEvent, p: Producto) {
+  if (!puedeCambiarPrecio.value || !arrastraImagen(e)) return;
+  e.preventDefault(); // permite soltar
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  soltandoSobre.value = p.id;
+}
+
+function alSalir(e: DragEvent, p: Producto) {
+  const tarjeta = e.currentTarget as HTMLElement;
+  if (e.relatedTarget instanceof Node && tarjeta.contains(e.relatedTarget)) return;
+  if (soltandoSobre.value === p.id) soltandoSobre.value = null;
+}
+
+async function alSoltar(e: DragEvent, p: Producto) {
+  soltandoSobre.value = null;
+  if (!puedeCambiarPrecio.value || subiendoFoto.has(p.id)) return;
+  subiendoFoto.add(p.id);
+  try {
+    const imagen = await subirFotoProducto(p.id, await imagenSoltada(e));
+    p.imagen = imagen;
+    fallidas.delete(p.id);
+    const it = canasta.value.find((i) => i.producto_id === p.id);
+    if (it) it.imagen = imagen;
+    avisar('positive', `Foto actualizada: ${p.nombre}`);
+  } catch (error) {
+    avisar('negative', errorFoto(error));
+  } finally {
+    subiendoFoto.delete(p.id);
+  }
+}
+
+// Producto rápido: se crea (o se elige uno parecido) y va directo a la canasta
+const puedeCrearProducto = computed(() => auth.can('Crear Productos'));
+const productoRapido = ref(false);
+function alCrearProducto(p: Producto) {
+  agregar(p);
+  avisar('positive', `${p.nombre} agregado a la canasta`);
+}
+
+const gananciaDe = (it: Item) =>
+  redondear(
+    ((Number(it.precio_venta) || 0) - (Number(it.precio_compra) || 0)) * (Number(it.cantidad) || 0),
+  );
+const gananciaTotal = computed(() =>
+  redondear(canasta.value.reduce((s, it) => s + gananciaDe(it), 0)),
+);
+const colorGanancia = (g: number) =>
+  g > 0 ? 'text-positive' : g < 0 ? 'text-negative' : 'text-grey-6';
+
+// Si el usuario cambia el precio, se propone guardarlo como nuevo precio del producto
+function precioCambiado(it: Item) {
+  it.nuevo_precio = puedeCambiarPrecio.value && it.precio_venta !== it.precio_lista;
+}
+
+// Escribir el total del renglón calcula el precio unitario = total ÷ cantidad
+function fijarSubtotal(it: Item, e: Event) {
+  const input = e.target as HTMLInputElement;
+  const escrito = Number(input.value);
+  const cantidad = Number(it.cantidad) || 0;
+  if (!Number.isFinite(escrito) || escrito < 0 || cantidad <= 0) {
+    input.value = subtotal(it).toFixed(2);
+    return;
+  }
+  it.precio_venta = redondear(escrito / cantidad);
+  precioCambiado(it);
+  const real = subtotal(it);
+  input.value = real.toFixed(2);
+  if (Math.abs(real - escrito) >= 0.005) {
+    avisar(
+      'warning',
+      `Precio ${bs(it.precio_venta)} × ${cantidad} = ${bs(real)} (por redondeo a centavos)`,
+    );
+  }
 }
 
 function cambiar(it: Item, delta: number) {
@@ -667,20 +843,31 @@ async function guardar() {
   if (tipoPago.value === 'MIXTO' && !mixtoValido.value) return;
   guardando.value = true;
   try {
-    const { data } = await api.post<{ id: number; total: number }>('/ventas', {
-      cliente_ci_nit: esSN.value ? CI_SN : cliente.value.ci_nit.trim(),
-      cliente_nombre: esSN.value ? null : cliente.value.nombre,
-      cliente_email: esSN.value ? null : cliente.value.email || null,
-      tipo_pago: tipoPago.value,
-      monto_efectivo: tipoPago.value === 'MIXTO' ? Number(montoEfectivo.value) : null,
-      monto_qr: tipoPago.value === 'MIXTO' ? Number(montoQr.value) : null,
-      detalles: canasta.value.map((it) => ({
-        producto_id: it.producto_id,
-        cantidad: Number(it.cantidad),
-        precio_venta: redondear(Number(it.precio_venta)),
-      })),
-    });
+    const { data } = await api.post<{ id: number; total: number; precios_actualizados?: number }>(
+      '/ventas',
+      {
+        cliente_ci_nit: esSN.value ? CI_SN : cliente.value.ci_nit.trim(),
+        cliente_nombre: esSN.value ? null : cliente.value.nombre,
+        cliente_email: esSN.value ? null : cliente.value.email || null,
+        tipo_pago: tipoPago.value,
+        monto_efectivo: tipoPago.value === 'MIXTO' ? Number(montoEfectivo.value) : null,
+        monto_qr: tipoPago.value === 'MIXTO' ? Number(montoQr.value) : null,
+        detalles: canasta.value.map((it) => ({
+          producto_id: it.producto_id,
+          cantidad: Number(it.cantidad),
+          precio_venta: redondear(Number(it.precio_venta)),
+          actualizar_precio:
+            puedeCambiarPrecio.value && it.nuevo_precio && it.precio_venta !== it.precio_lista,
+        })),
+      },
+    );
     avisar('positive', `Venta #${data.id} registrada por ${bs(data.total)}`);
+    if (data.precios_actualizados) {
+      avisar(
+        'positive',
+        `${data.precios_actualizados} precio(s) actualizado(s) para las próximas ventas`,
+      );
+    }
     dialogo.value = false;
     canasta.value = [];
     if (rehaciendo.value) {
@@ -726,6 +913,20 @@ onMounted(() => {
 .producto:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(125, 49, 80, 0.15);
+}
+.producto--soltar {
+  outline: 3px dashed var(--q-primary);
+  outline-offset: -3px;
+  background: #fce4ec;
+}
+.producto__subiendo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.75);
 }
 .producto--en-canasta {
   border: 2px solid #21ba45;
@@ -869,10 +1070,35 @@ onMounted(() => {
   align-items: center;
 }
 .renglon__subtotal {
-  width: 58px;
+  width: 66px;
   text-align: right;
   font-size: 12px;
   font-weight: 700;
+}
+/* Total del renglón editable */
+.subtotal-input {
+  width: 100%;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid #e2c9d4;
+  border-radius: 4px;
+  background: #fdf7fa;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  outline: none;
+}
+.subtotal-input:focus {
+  border-color: var(--q-primary);
+  box-shadow: 0 0 0 2px rgba(194, 82, 127, 0.15);
+}
+.ganancia {
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+.nuevo-precio {
+  font-size: 10.5px;
+  color: #7d3150;
 }
 .cantidad {
   width: 40px;

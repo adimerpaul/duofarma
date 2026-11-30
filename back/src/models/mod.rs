@@ -1,8 +1,9 @@
 pub mod audit;
 pub mod cliente;
 pub mod compra;
-pub mod historial;
 pub mod dashboard;
+pub mod historial;
+pub mod parecidos;
 pub mod permiso;
 pub mod producto;
 pub mod proveedor;

@@ -39,6 +39,9 @@ const SELECT: &str = "
         GROUP BY d.producto_id
     ) s ON s.producto_id = p.id";
 
+// Para otros módulos (ej. models/parecidos.rs)
+pub const SELECT_PRODUCTOS: &str = SELECT;
+
 // Modelo Producto (sin columna cantidad: el stock sale de detalle_compras)
 #[derive(Serialize, FromRow)]
 pub struct Producto {
@@ -131,6 +134,8 @@ pub struct Filtro<'a> {
     pub rangos: Vec<(&'static str, Option<f64>, Option<f64>)>, // (expresión, mínimo, máximo)
     pub orden: Option<&'a str>,
     pub descendente: bool,
+    // true -> "buscar" no mira el nombre genérico (solo nombre, marca y código)
+    pub sin_generico: bool,
 }
 
 // Valor que se enlaza a la consulta (en el mismo orden que los "?")
@@ -162,16 +167,22 @@ impl Producto {
             condiciones.push(format!("{EXPR_STOCK} > 0"));
         }
         let buscar = f.buscar.trim();
+        let patron = format!("%{buscar}%");
         if !buscar.is_empty() {
-            condiciones.push(
-                "(p.nombre LIKE ? OR p.nombre_comun LIKE ? OR p.marca LIKE ? OR p.codigo = ?)"
-                    .into(),
-            );
-            let patron = format!("%{buscar}%");
+            // sin_generico: solo nombre, marca y código (el genérico importado
+            // tiene muchos datos incorrectos y trae resultados que no son)
+            if f.sin_generico {
+                condiciones.push("(p.nombre LIKE ? OR p.marca LIKE ? OR p.codigo = ?)".into());
+            } else {
+                condiciones.push(
+                    "(p.nombre LIKE ? OR p.nombre_comun LIKE ? OR p.marca LIKE ? OR p.codigo = ?)"
+                        .into(),
+                );
+                valores.push(Valor::Texto(patron.clone()));
+            }
             valores.push(Valor::Texto(patron.clone()));
             valores.push(Valor::Texto(patron.clone()));
-            valores.push(Valor::Texto(patron));
-            valores.push(Valor::Texto(buscar.to_string()));
+            valores.push(Valor::Texto(buscar.to_string())); // código exacto
         }
         for (columna, texto) in &f.textos {
             condiciones.push(format!("{columna} LIKE ?"));
@@ -205,8 +216,15 @@ impl Producto {
         let (total,) = q_total.fetch_one(db).await?;
 
         let direccion = if f.descendente { "DESC" } else { "ASC" };
+        // Sin orden elegido y con búsqueda: primero los que EMPIEZAN con lo buscado,
+        // luego los que lo tienen en el nombre y al final los que coinciden por
+        // genérico, marca o código.
+        let por_relevancia = f.orden.and_then(columna_orden).is_none() && !buscar.is_empty();
         let orden = match f.orden.and_then(columna_orden) {
             Some(columna) => format!("{columna} {direccion}, p.nombre"),
+            None if por_relevancia => {
+                "(p.nombre LIKE ?) DESC, (p.nombre LIKE ?) DESC, p.nombre".to_string()
+            }
             None => "p.nombre".to_string(),
         };
         let sql = format!("{SELECT}{filtro} ORDER BY {orden} LIMIT ? OFFSET ?");
@@ -216,6 +234,9 @@ impl Producto {
                 Valor::Texto(t) => q.bind(t),
                 Valor::Numero(n) => q.bind(n),
             };
+        }
+        if por_relevancia {
+            q = q.bind(format!("{buscar}%")).bind(patron.clone());
         }
         let filas = q
             .bind(f.por_pagina)

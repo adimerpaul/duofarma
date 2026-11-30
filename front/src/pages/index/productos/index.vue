@@ -120,9 +120,9 @@
       flat
       bordered
       dense
-      class="tabla"
+      class="tabla tabla-fija"
       table-header-class="tabla-header"
-      :rows-per-page-options="[25, 50, 100]"
+      :rows-per-page-options="[15, 25, 50, 100]"
       :loading="cargando"
       no-data-label="No hay productos"
       separator="cell"
@@ -153,9 +153,29 @@
 
       <!-- Foto + nombre -->
       <template #body-cell-nombre="props">
-        <q-td :props="props" class="celda-producto">
+        <!-- Arrastrar una imagen aquí cambia la foto del producto -->
+        <q-td
+          :props="props"
+          class="celda-producto"
+          :class="{ 'celda-producto--soltar': arrastrandoSobre === props.row.id }"
+          @dragover="(e: DragEvent) => alArrastrar(e, props.row)"
+          @dragleave="(e: DragEvent) => alSalir(e, props.row)"
+          @drop="(e: DragEvent) => alSoltar(e, props.row)"
+        >
           <div class="row items-center no-wrap">
-            <ProductoFoto :imagen="props.row.imagen" size="26px" class="q-mr-sm" />
+            <div
+              class="foto-celda q-mr-sm"
+              :class="{ 'cursor-pointer': props.row.imagen }"
+              @click="verFoto(props.row)"
+            >
+              <ProductoFoto :imagen="props.row.imagen" size="26px" />
+              <q-tooltip v-if="props.row.imagen"
+                >Ver foto (o arrastra una imagen para cambiarla)</q-tooltip
+              >
+              <div v-if="subiendo.has(props.row.id)" class="foto-celda__cargando">
+                <q-spinner size="16px" color="primary" />
+              </div>
+            </div>
             <div class="nombre ellipsis" :title="props.row.nombre">
               {{ props.row.nombre }}
               <q-badge v-if="!props.row.activo" color="grey-5" class="q-ml-xs">INACTIVO</q-badge>
@@ -275,7 +295,14 @@
             <div class="row q-col-gutter-sm items-start">
               <!-- Foto -->
               <div class="col-12 col-sm-auto column items-center">
-                <div class="foto" @click="inputFoto?.click()">
+                <div
+                  class="foto"
+                  :class="{ 'foto--soltar': soltandoEnForm }"
+                  @click="inputFoto?.click()"
+                  @dragover.prevent="soltandoEnForm = true"
+                  @dragleave="soltandoEnForm = false"
+                  @drop.prevent.stop="soltarEnForm"
+                >
                   <ProductoFoto
                     :imagen="quitarFoto ? null : form.imagen"
                     :preview="fotoPreview"
@@ -303,7 +330,9 @@
                   label="Quitar foto"
                   @click="borrarFoto"
                 />
-                <div v-else class="text-caption text-grey-6">Clic para foto</div>
+                <div v-else class="text-caption text-grey-6 text-center">
+                  Clic o arrastra<br />una imagen
+                </div>
               </div>
 
               <!-- Datos -->
@@ -508,6 +537,21 @@
       </q-card>
     </q-dialog>
 
+    <!-- Foto en grande -->
+    <q-dialog v-model="fotoAbierta">
+      <q-card v-if="fotoDe" class="foto-grande">
+        <q-card-section class="row items-center no-wrap q-py-xs bg-primary text-white">
+          <span class="text-subtitle2 text-weight-bold ellipsis">{{ fotoDe.nombre }}</span>
+          <q-space />
+          <span class="q-mx-sm text-weight-bold">{{ bs(fotoDe.precio_venta) }}</span>
+          <q-btn icon="close" flat round dense size="sm" v-close-popup />
+        </q-card-section>
+        <div class="foto-grande__img">
+          <img :src="imagenProductoUrl(fotoDe.imagen) ?? ''" :alt="fotoDe.nombre" />
+        </div>
+      </q-card>
+    </q-dialog>
+
     <!-- Historial: cuándo se compró y cuándo se vendió -->
     <HistorialProducto
       v-model="historialAbierto"
@@ -518,11 +562,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useQuasar, type QTableColumn, type QTableProps } from 'quasar';
 import { api, mensajeError } from '@/boot/axios';
 import { useAuthStore } from '@/stores/auth';
-import { bs, fecha, gananciaDe, porcentajeDe } from '@/utils/productos';
+import { bs, fecha, gananciaDe, imagenProductoUrl, porcentajeDe } from '@/utils/productos';
+import { arrastraImagen, errorFoto, imagenSoltada, subirFotoProducto } from '@/utils/soltarImagen';
 import type { DetalleCompra, Paginado, Producto } from '@/types/producto';
 import ProductoFoto from '@/components/ProductoFoto.vue';
 import BtnOpciones, { type Accion } from '@/components/BtnOpciones.vue';
@@ -557,7 +602,16 @@ const soloActivos = ref(true);
 const conStock = ref(false);
 const verEliminados = ref(false);
 const cargando = ref(false);
-const paginacion = ref({ page: 1, rowsPerPage: 50, rowsNumber: 0 });
+// 15 por página (se recuerda si el usuario elige otra cantidad)
+const paginacion = ref({
+  page: 1,
+  rowsPerPage: Number(localStorage.getItem('productosPorPaginaDuofarma')) || 15,
+  rowsNumber: 0,
+});
+watch(
+  () => paginacion.value.rowsPerPage,
+  (v) => localStorage.setItem('productosPorPaginaDuofarma', String(v)),
+);
 
 const puedeEditar = computed(() => auth.can('Editar Productos') && !verEliminados.value);
 
@@ -984,6 +1038,49 @@ watch([buscar, soloActivos, conStock, verEliminados], recargar);
 watch([filtros, orden], recargar, { deep: true });
 
 // ── Cambio rápido de precio desde la tabla ──
+// ── Arrastrar y soltar una imagen sobre la fila para cambiar la foto ──
+const arrastrandoSobre = ref<number | null>(null);
+
+// Clic en la foto -> verla en grande (si no tiene foto, no hace nada)
+const fotoAbierta = ref(false);
+const fotoDe = ref<Producto | null>(null);
+function verFoto(p: Producto) {
+  if (!p.imagen) return;
+  fotoDe.value = p;
+  fotoAbierta.value = true;
+}
+const subiendo = reactive(new Set<number>());
+
+function alArrastrar(e: DragEvent, p: Producto) {
+  if (!puedeEditar.value || !arrastraImagen(e)) return;
+  e.preventDefault(); // permite soltar
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  arrastrandoSobre.value = p.id;
+}
+
+function alSalir(e: DragEvent, p: Producto) {
+  // Ignora el paso por los elementos de adentro de la celda
+  const celda = e.currentTarget as HTMLElement;
+  if (e.relatedTarget instanceof Node && celda.contains(e.relatedTarget)) return;
+  if (arrastrandoSobre.value === p.id) arrastrandoSobre.value = null;
+}
+
+async function alSoltar(e: DragEvent, p: Producto) {
+  if (!puedeEditar.value) return;
+  e.preventDefault();
+  arrastrandoSobre.value = null;
+  if (subiendo.has(p.id)) return;
+  subiendo.add(p.id);
+  try {
+    p.imagen = await subirFotoProducto(p.id, await imagenSoltada(e));
+    avisar('positive', `Foto actualizada: ${p.nombre}`);
+  } catch (error) {
+    avisar('negative', errorFoto(error));
+  } finally {
+    subiendo.delete(p.id);
+  }
+}
+
 async function guardarPrecio(p: Producto, campo: 'precio_compra' | 'precio_venta', valor: number) {
   const nuevo = Number(valor);
   if (!Number.isFinite(nuevo) || nuevo < 0) return avisar('negative', 'Precio inválido');
@@ -1054,9 +1151,24 @@ function elegirFoto(e: Event) {
   if (!archivo.type.startsWith('image/')) return avisar('negative', 'Elige una imagen');
   if (archivo.size > 10 * 1024 * 1024)
     return avisar('negative', 'La imagen no debe pasar de 10 MB');
+  usarFoto(archivo);
+}
+
+function usarFoto(archivo: File) {
   limpiarFoto();
   fotoArchivo.value = archivo;
   fotoPreview.value = URL.createObjectURL(archivo);
+}
+
+// Soltar una imagen sobre la foto del formulario (se sube al guardar)
+const soltandoEnForm = ref(false);
+async function soltarEnForm(e: DragEvent) {
+  soltandoEnForm.value = false;
+  try {
+    usarFoto(await imagenSoltada(e));
+  } catch (error) {
+    avisar('negative', errorFoto(error));
+  }
 }
 
 function borrarFoto() {
@@ -1178,6 +1290,22 @@ onMounted(() => {
   border-radius: 8px;
   border-color: var(--rosa-100);
 }
+/* Alto fijo: la tabla se desplaza por dentro, así la barra horizontal
+   y la paginación quedan siempre a la vista (sin bajar toda la página) */
+.tabla-fija {
+  max-height: calc(100vh - 54px - 66px);
+}
+.tabla-fija :deep(.q-table__middle) {
+  flex: 1 1 auto;
+}
+.tabla-fija :deep(thead tr th) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.tabla-fija :deep(thead tr th.col-producto) {
+  z-index: 3;
+}
 .tabla :deep(.tabla-header) th {
   background: var(--rosa-50);
   color: #7d3150;
@@ -1205,6 +1333,41 @@ onMounted(() => {
 }
 .celda-producto {
   max-width: 280px;
+}
+/* Celda resaltada mientras se arrastra una imagen encima */
+.tabla :deep(td.celda-producto--soltar) {
+  background: #fce4ec !important;
+  outline: 2px dashed var(--q-primary);
+  outline-offset: -2px;
+}
+.foto-grande {
+  width: min(92vw, 640px);
+  max-width: 92vw;
+}
+.foto-grande__img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  padding: 8px;
+}
+.foto-grande__img img {
+  max-width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+}
+.foto-celda {
+  position: relative;
+  flex: none;
+}
+.foto-celda__cargando {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 8px;
 }
 /* Textos largos (genérico, marca, distribuidora…): se cortan con "…" para que entren más columnas */
 .tabla :deep(td.corta) {
@@ -1289,6 +1452,13 @@ onMounted(() => {
   background: rgba(125, 49, 80, 0.45);
   opacity: 0;
   transition: opacity 0.18s;
+}
+.foto--soltar {
+  outline: 2px dashed var(--q-primary);
+  outline-offset: 2px;
+}
+.foto--soltar .foto__overlay {
+  opacity: 1;
 }
 .foto:hover .foto__overlay {
   opacity: 1;

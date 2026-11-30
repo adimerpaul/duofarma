@@ -3,7 +3,63 @@
   <component name="ChangeListManager">
     <list default="true" id="2c4ca76a-b334-4c8a-88c2-56d226828aea" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/front/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/controllers/venta_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/venta_controller.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/venta.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/venta.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/(index)-DLmJ9K-V.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/CambiarPassword-BQijz8bj.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QSelect-Cm7M6jnx.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QTable-BmC0NSIg.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/UsuarioAvatar-DU0lMn6z.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/VencimientosTabla-BjP7-tlk.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/clientes-BPLCaNhD.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/compras-NHqK4aSm.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/index-8Tz9P8id.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/login-Vykfh8vp.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-BuImgW5S.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-K9kRf9y7.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/pages-DBwPI55j.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/perfil-BHGfwmoH.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/por-vencer-f6MwOAB5.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/productos-B2tcUt-9.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/proveedores-BTwqdrU0.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/sucursales-pIt4cIqy.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/useApi-A8c8Zi5P-07vdupaF.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/usuarios-CNjkLk5K.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/vencidos-YwMrUD3m.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ventas-DxbbZ55a.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ventas-Xoub-i1G.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-120x120.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-120x120.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-152x152.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-152x152.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-167x167.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-167x167.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-180x180.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-180x180.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-128x128.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-128x128.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-192x192.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-192x192.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-256x256.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-256x256.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-384x384.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-384x384.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-512x512.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-maskable-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-maskable-512x512.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-monochrome-512x512.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/safari-pinned-tab.svg" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/safari-pinned-tab.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/manifest.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/manifest.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/sw.js" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/sw.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/front/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-120x120.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-120x120.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-152x152.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-152x152.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-167x167.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-167x167.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-180x180.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-180x180.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-128x128.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-128x128.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-192x192.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-192x192.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-256x256.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-256x256.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-384x384.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-384x384.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-512x512.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-maskable-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-maskable-512x512.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-monochrome-512x512.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/public/icons/safari-pinned-tab.svg" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/safari-pinned-tab.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src-pwa/manifest.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/src-pwa/manifest.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/ventas/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/ventas/index.vue" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -69,7 +125,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1795958012968</updated>
-      <workItem from="1795958014357" duration="6903000" />
+      <workItem from="1795958014357" duration="9475000" />
     </task>
     <servers />
   </component>

@@ -461,7 +461,14 @@ const columnas: QTableColumn<Venta>[] = [
     classes: 'text-weight-bold',
   },
   { name: 'usuario', label: 'Usuario', field: 'usuario', align: 'left' },
-  { name: 'sucursal', label: 'Sucursal', field: 'sucursal', align: 'left', sortable: true },
+  {
+    name: 'sucursal',
+    label: 'Sucursal',
+    field: 'sucursal',
+    format: (v: string | null) => v ?? 'Sin sucursal',
+    align: 'left',
+    sortable: true,
+  },
   { name: 'estado', label: 'Estado', field: 'estado', align: 'left' },
 ];
 

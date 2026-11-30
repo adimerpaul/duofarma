@@ -1,8 +1,8 @@
 {
   "name": "duofarma",
   "version": "0.0.1",
-  "description": "A Quasar Project",
-  "productName": "duofarma",
+  "description": "Sistema de Farmacia DúoFarma",
+  "productName": "Farmacia DúoFarma",
   "author": "adimerpaul <adimer101@gmail.com>",
   "type": "module",
   "private": true,

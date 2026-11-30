@@ -2,7 +2,9 @@ use crate::auth::UsuarioAuth;
 use crate::errors::AppError;
 use crate::models::audit::Audit;
 use crate::models::cliente::Cliente;
-use crate::models::venta::{NuevaVenta, NuevoMovimiento, TIPOS_MOVIMIENTO, TIPOS_PAGO, Venta};
+use crate::models::venta::{
+    NuevaVenta, NuevoMovimiento, TIPOS_MOVIMIENTO, TIPOS_PAGO, Venta, redondear,
+};
 use crate::peticion::InfoPeticion;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -108,6 +110,15 @@ pub async fn store(
     datos.cliente_id = Some(cliente_id);
     datos.cliente = Some(nombre);
 
+    // Cambiar el precio de catálogo desde la venta requiere "Editar Productos"
+    let pide_actualizar = datos
+        .detalles
+        .iter()
+        .any(|d| d.actualizar_precio && d.precio_venta.is_some());
+    if pide_actualizar {
+        yo.exigir(&db, "Editar Productos").await?;
+    }
+
     let hoy = Local::now().date_naive();
     let (id, total, efectivo, qr) = Venta::crear(&db, yo.usuario_id, hoy, &datos).await?;
     Audit::registrar(
@@ -120,10 +131,33 @@ pub async fn store(
         Some(json!(datos)),
     )
     .await?;
+
+    // Precios cambiados al vender que quedan para la próxima venta
+    let mut precios_actualizados = 0;
+    for d in datos.detalles.iter().filter(|d| d.actualizar_precio) {
+        let Some(nuevo) = d.precio_venta.map(redondear) else {
+            continue;
+        };
+        if let Some(anterior) = Venta::actualizar_precio_producto(&db, d.producto_id, nuevo).await?
+        {
+            precios_actualizados += 1;
+            Audit::registrar(
+                &db,
+                &info,
+                "price_updated",
+                "productos",
+                d.producto_id,
+                Some(json!({ "precio_venta": anterior })),
+                Some(json!({ "precio_venta": nuevo, "venta_id": id })),
+            )
+            .await?;
+        }
+    }
     Ok((
         StatusCode::CREATED,
         Json(json!({
             "message": "Venta registrada",
+            "precios_actualizados": precios_actualizados,
             "id": id,
             "total": total,
             "monto_efectivo": efectivo,

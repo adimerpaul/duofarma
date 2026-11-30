@@ -56,6 +56,10 @@ pub struct NuevoDetalle {
     pub cantidad: i32,
     // Precio cambiado al vender (solo para esta venta). Si no viene, el del catálogo.
     pub precio_venta: Option<f64>,
+    // true -> ese precio queda como el nuevo precio de venta del producto
+    // (para la próxima venta). Requiere "Editar Productos".
+    #[serde(default)]
+    pub actualizar_precio: bool,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -280,6 +284,33 @@ impl Venta {
 
         tx.commit().await?;
         Ok((venta_id, total, efectivo, qr))
+    }
+
+    // Deja `nuevo` como precio de venta del producto. Devuelve el precio anterior
+    // si cambió (None si el producto no existe o ya tenía ese precio).
+    pub async fn actualizar_precio_producto(
+        db: &MySqlPool,
+        producto_id: u64,
+        nuevo: f64,
+    ) -> Result<Option<f64>, sqlx::Error> {
+        let anterior: Option<(f64,)> = sqlx::query_as(
+            "SELECT CAST(precio_venta AS DOUBLE) FROM productos WHERE id = ? AND deleted_at IS NULL",
+        )
+        .bind(producto_id)
+        .fetch_optional(db)
+        .await?;
+        let Some((anterior,)) = anterior else {
+            return Ok(None);
+        };
+        if (anterior - nuevo).abs() < 0.005 {
+            return Ok(None);
+        }
+        sqlx::query("UPDATE productos SET precio_venta = ? WHERE id = ?")
+            .bind(nuevo)
+            .bind(producto_id)
+            .execute(db)
+            .await?;
+        Ok(Some(anterior))
     }
 
     // Registra un ingreso o egreso de caja. Devuelve (id, monto_efectivo, monto_qr).

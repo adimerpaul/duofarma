@@ -66,8 +66,9 @@ pub struct ListarQuery {
     eliminados: Option<bool>,
     activos: Option<bool>,
     con_stock: Option<bool>,
+    generico: Option<bool>, // false -> buscar no mira el nombre genérico (por defecto sí)
     unidades: Option<String>, // separadas por coma: "CAJA,FRASCO"
-    orden: Option<String>,    // nombre de columna
+    orden: Option<String>,  // nombre de columna
     desc: Option<bool>,
     exportar: Option<bool>, // reporte Excel: trae todo lo filtrado en una sola página
 }
@@ -150,6 +151,7 @@ pub async fn index(
         rangos,
         orden: q.orden.as_deref(),
         descendente: q.desc.unwrap_or(false),
+        sin_generico: !q.generico.unwrap_or(true),
     };
     let (datos, total) = Producto::paginar(&db, &filtro).await?;
     Ok(Json(json!({
@@ -163,6 +165,24 @@ pub async fn index(
 // GET /api/productos/unidades
 pub async fn unidades() -> impl IntoResponse {
     Json(UNIDADES)
+}
+
+#[derive(Deserialize)]
+pub struct ParecidosQuery {
+    nombre: String,
+}
+
+// GET /api/productos/parecidos?nombre=paracetmol 500
+// -> hasta 8 productos con nombre parecido y su % de parecido (para no duplicar)
+pub async fn parecidos(
+    State(db): State<MySqlPool>,
+    Extension(yo): Extension<UsuarioAuth>,
+    Query(q): Query<ParecidosQuery>,
+) -> Result<impl IntoResponse, AppError> {
+    yo.exigir(&db, "Crear Productos").await?;
+    Ok(Json(
+        crate::models::parecidos::buscar(&db, &q.nombre).await?,
+    ))
 }
 
 // GET /api/productos/{id} -> producto + lotes (compras) de donde sale su stock

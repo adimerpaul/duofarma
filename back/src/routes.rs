@@ -86,6 +86,10 @@ pub fn rutas(db: MySqlPool) -> Router {
             get(producto_controller::unidades),
         )
         .route(
+            "/api/productos/parecidos",
+            get(producto_controller::parecidos),
+        )
+        .route(
             "/api/productos/{id}",
             get(producto_controller::show)
                 .put(producto_controller::update)
