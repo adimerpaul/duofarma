@@ -12,6 +12,9 @@ export interface MenuLink {
 export interface MenuSeccion {
   titulo: string;
   links: MenuLink[];
+  // true -> el menú repite esta sección una vez por cada sucursal del usuario
+  // (los enlaces llevan ?sucursal=id)
+  porSucursal?: boolean;
 }
 
 export const menu: MenuSeccion[] = [
@@ -20,7 +23,8 @@ export const menu: MenuSeccion[] = [
     links: [{ titulo: 'Inicio', icon: 'dashboard', to: '/' }],
   },
   {
-    titulo: 'Ventas',
+    titulo: 'Sucursal',
+    porSucursal: true,
     links: [
       {
         titulo: 'Nueva venta',
@@ -29,12 +33,6 @@ export const menu: MenuSeccion[] = [
         permiso: 'Crear Ventas',
       },
       { titulo: 'Ventas', icon: 'receipt_long', to: '/ventas', permiso: 'Ver Ventas' },
-      { titulo: 'Clientes', icon: 'groups', to: '/clientes', permiso: 'Ver Clientes' },
-    ],
-  },
-  {
-    titulo: 'Inventario',
-    links: [
       { titulo: 'Productos', icon: 'medication', to: '/productos', permiso: 'Ver Productos' },
       { titulo: 'Compras', icon: 'shopping_cart', to: '/compras', permiso: 'Ver Compras' },
       {
@@ -49,6 +47,12 @@ export const menu: MenuSeccion[] = [
         to: '/vencimientos/vencidos',
         permiso: 'Ver Vencimientos',
       },
+    ],
+  },
+  {
+    titulo: 'General',
+    links: [
+      { titulo: 'Clientes', icon: 'groups', to: '/clientes', permiso: 'Ver Clientes' },
       {
         titulo: 'Proveedores',
         icon: 'local_shipping',

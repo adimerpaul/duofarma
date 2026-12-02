@@ -1,6 +1,6 @@
 // Productos con nombre parecido (para no crear duplicados al agregar uno nuevo).
 // Tolera mayúsculas, acentos, espacios dobles y errores de tipeo ("paracetmol").
-use super::producto::{Producto, SELECT_PRODUCTOS};
+use super::producto::{Producto, select_productos};
 use serde::Serialize;
 use sqlx::MySqlPool;
 
@@ -112,7 +112,8 @@ pub async fn buscar(db: &MySqlPool, nombre: &str) -> Result<Vec<Parecido>, sqlx:
         .collect();
     let condicion = vec!["p.nombre LIKE ?"; patrones.len()].join(" OR ");
     let sql = format!(
-        "{SELECT_PRODUCTOS} WHERE p.deleted_at IS NULL AND ({condicion}) LIMIT {MAX_CANDIDATOS}"
+        "{} WHERE p.deleted_at IS NULL AND ({condicion}) LIMIT {MAX_CANDIDATOS}",
+        select_productos(None)
     );
     let mut q = sqlx::query_as::<_, Producto>(&sql);
     for p in &patrones {

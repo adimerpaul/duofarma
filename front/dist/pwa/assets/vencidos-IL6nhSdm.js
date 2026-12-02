@@ -1,0 +1,1 @@
+import{N as e,h as t,l as n}from"./runtime-core.esm-bundler-kt0NXbEG.js";import{t as r}from"./VencimientosTabla-D1d-iTTd.js";var i=t({__name:`vencidos`,setup(t){return(t,i)=>(e(),n(r,{vencidos:!0}))}});export{i as default};

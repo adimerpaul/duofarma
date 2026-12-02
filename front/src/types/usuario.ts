@@ -1,3 +1,5 @@
+import type { SucursalCorta } from './sucursal';
+
 // Usuario tal como lo devuelve la API. No hay roles: cada usuario
 // puede hacer solo lo que le permiten sus permisos.
 export interface Usuario {
@@ -19,6 +21,7 @@ export interface Usuario {
 // Usuario logueado (/me y /login): incluye los nombres de sus permisos
 export interface UsuarioSesion extends Usuario {
   sucursal: string | null; // nombre de su sucursal
+  sucursales?: SucursalCorta[]; // sucursales en las que trabaja (menú por sucursal)
   permisos: string[];
 }
 

@@ -8,6 +8,8 @@ pub struct Compra {
     pub id: u64,
     pub usuario_id: u64,
     pub usuario: Option<String>,
+    pub sucursal_id: u64, // sucursal a la que entra la mercadería
+    pub sucursal: Option<String>,
     pub proveedor_id: Option<u64>,
     pub proveedor: Option<String>,
     pub proveedor_nit: Option<String>,
@@ -50,6 +52,8 @@ pub struct NuevoDetalle {
 
 #[derive(Deserialize, Serialize)]
 pub struct NuevaCompra {
+    // Sucursal a la que entra el stock (por defecto la del usuario)
+    pub sucursal_id: Option<u64>,
     pub proveedor_id: Option<u64>,
     pub nro_factura: Option<String>,
     pub fecha: NaiveDate,
@@ -58,12 +62,13 @@ pub struct NuevaCompra {
 }
 
 const SELECT: &str = "
-    SELECT c.id, c.usuario_id, u.nombre AS usuario, c.proveedor_id, pr.nombre AS proveedor, pr.nit AS proveedor_nit, c.nro_factura, c.fecha,
+    SELECT c.id, c.usuario_id, u.nombre AS usuario, c.sucursal_id, s.nombre AS sucursal, c.proveedor_id, pr.nombre AS proveedor, pr.nit AS proveedor_nit, c.nro_factura, c.fecha,
            CAST(c.total AS DOUBLE) AS total, c.observacion, c.estado,
            (SELECT COUNT(*) FROM detalle_compras d WHERE d.compra_id = c.id) AS items,
            c.created_at
     FROM compras c
     LEFT JOIN usuarios u ON u.id = c.usuario_id
+    LEFT JOIN sucursales s ON s.id = c.sucursal_id
     LEFT JOIN proveedores pr ON pr.id = c.proveedor_id";
 
 const SELECT_DETALLE: &str = "
@@ -81,17 +86,20 @@ fn redondear(valor: f64) -> f64 {
 }
 
 impl Compra {
-    // Compras entre dos fechas, la más reciente primero
+    // Compras de una sucursal entre dos fechas, la más reciente primero
     pub async fn entre_fechas(
         db: &MySqlPool,
         desde: NaiveDate,
         hasta: NaiveDate,
+        sucursal_id: u64,
     ) -> Result<Vec<Compra>, sqlx::Error> {
         sqlx::query_as(&format!(
-            "{SELECT} WHERE c.fecha BETWEEN ? AND ? ORDER BY c.fecha DESC, c.id DESC"
+            "{SELECT} WHERE c.fecha BETWEEN ? AND ? AND c.sucursal_id = ?
+             ORDER BY c.fecha DESC, c.id DESC"
         ))
         .bind(desde)
         .bind(hasta)
+        .bind(sucursal_id)
         .fetch_all(db)
         .await
     }
@@ -115,17 +123,38 @@ impl Compra {
         .await
     }
 
-    // Lotes con stock de un producto (para ver de qué compras viene)
+    // Lotes de un producto en una sucursal (para ver de qué compras viene su stock)
     pub async fn lotes_de_producto(
         db: &MySqlPool,
         producto_id: u64,
+        sucursal_id: u64,
     ) -> Result<Vec<DetalleCompra>, sqlx::Error> {
         sqlx::query_as(&format!(
             "{SELECT_DETALLE}
-             JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO'
+             JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO' AND c.sucursal_id = ?
              WHERE d.producto_id = ?
              ORDER BY d.fecha_vencimiento IS NULL, d.fecha_vencimiento, d.id"
         ))
+        .bind(sucursal_id)
+        .bind(producto_id)
+        .fetch_all(db)
+        .await
+    }
+
+    // Lotes de la sucursal que todavía tienen stock (para elegir de cuál vender),
+    // el que vence primero arriba
+    pub async fn lotes_con_stock(
+        db: &MySqlPool,
+        producto_id: u64,
+        sucursal_id: u64,
+    ) -> Result<Vec<DetalleCompra>, sqlx::Error> {
+        sqlx::query_as(&format!(
+            "{SELECT_DETALLE}
+             JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO' AND c.sucursal_id = ?
+             WHERE d.producto_id = ? AND d.cantidad > d.cantidad_vendida
+             ORDER BY d.fecha_vencimiento IS NULL, d.fecha_vencimiento, d.id"
+        ))
+        .bind(sucursal_id)
         .bind(producto_id)
         .fetch_all(db)
         .await
@@ -136,6 +165,7 @@ impl Compra {
     pub async fn crear(
         db: &MySqlPool,
         usuario_id: u64,
+        sucursal_id: u64,
         datos: &NuevaCompra,
     ) -> Result<(u64, f64), sqlx::Error> {
         let total = redondear(
@@ -148,10 +178,11 @@ impl Compra {
 
         let mut tx = db.begin().await?;
         let compra_id = sqlx::query(
-            "INSERT INTO compras (usuario_id, proveedor_id, nro_factura, fecha, total, observacion)
-             VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO compras (usuario_id, sucursal_id, proveedor_id, nro_factura, fecha, total, observacion)
+             VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(usuario_id)
+        .bind(sucursal_id)
         .bind(datos.proveedor_id)
         .bind(&datos.nro_factura)
         .bind(datos.fecha)
@@ -248,9 +279,11 @@ pub struct LoteVencimiento {
 }
 
 impl LoteVencimiento {
+    // Lotes de una sucursal.
     // vencidos = true -> ya vencidos; false -> vencen dentro de `dias` días
     pub async fn listar(
         db: &MySqlPool,
+        sucursal_id: u64,
         vencidos: bool,
         dias: i64,
     ) -> Result<Vec<LoteVencimiento>, sqlx::Error> {
@@ -268,7 +301,7 @@ impl LoteVencimiento {
                     CAST(d.precio_venta AS DOUBLE) AS precio_venta,
                     CAST((d.cantidad - d.cantidad_vendida) * d.precio_compra AS DOUBLE) AS valor
              FROM detalle_compras d
-             JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO'
+             JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO' AND c.sucursal_id = ?
              JOIN productos p ON p.id = d.producto_id AND p.deleted_at IS NULL
              LEFT JOIN proveedores pr ON pr.id = c.proveedor_id
              WHERE d.fecha_vencimiento IS NOT NULL
@@ -276,7 +309,7 @@ impl LoteVencimiento {
                AND {rango}
              ORDER BY d.fecha_vencimiento, p.nombre"
         );
-        let mut q = sqlx::query_as::<_, LoteVencimiento>(&sql);
+        let mut q = sqlx::query_as::<_, LoteVencimiento>(&sql).bind(sucursal_id);
         if !vencidos {
             q = q.bind(dias);
         }

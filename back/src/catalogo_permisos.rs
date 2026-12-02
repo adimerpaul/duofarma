@@ -123,6 +123,10 @@ pub const MODULOS: &[(&str, &[Permiso])] = &[
                 "Registrar salidas de dinero de caja (ej. pago de servicios).",
             ),
             (
+                "Ver Dashboard",
+                "Ver el panel de inicio con los gráficos de ventas por sucursal, vendedor y hora.",
+            ),
+            (
                 "Ver Ganancias",
                 "Ver en el panel de inicio la ganancia de las ventas (precio de venta menos costo).",
             ),
@@ -140,6 +144,10 @@ pub const MODULOS: &[(&str, &[Permiso])] = &[
             (
                 "Eliminar Sucursales",
                 "Dar de baja sucursales sin usuarios y restaurar las eliminadas.",
+            ),
+            (
+                "Todas las Sucursales",
+                "Ver y trabajar en todas las sucursales (inventario, compras, ventas y vencimientos). Sin este permiso solo en la sucursal propia.",
             ),
         ],
     ),

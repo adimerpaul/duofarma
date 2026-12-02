@@ -1,0 +1,1 @@
+import{h as e,m as t}from"./index-goDMb3M2.js";import{x as n}from"./runtime-core.esm-bundler-kt0NXbEG.js";function r(){return n(e)}function i(e){return n(t)}export{r as n,i as t};

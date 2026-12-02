@@ -8,6 +8,7 @@ pub struct Sucursal {
     pub nombre: String,
     pub direccion: Option<String>,
     pub telefono: Option<String>,
+    pub color: Option<String>, // #RRGGBB
     pub activo: bool,
     pub created_at: NaiveDateTime,
     pub updated_at: NaiveDateTime,
@@ -15,11 +16,20 @@ pub struct Sucursal {
     pub usuarios: i64, // usuarios asignados (no eliminados)
 }
 
+// Id y nombre (para el menú y los selectores)
+#[derive(Serialize, FromRow)]
+pub struct SucursalCorta {
+    pub id: u64,
+    pub nombre: String,
+    pub color: Option<String>,
+}
+
 #[derive(Deserialize, Serialize)]
 pub struct DatosSucursal {
     pub nombre: String,
     pub direccion: Option<String>,
     pub telefono: Option<String>,
+    pub color: Option<String>, // #RRGGBB (vacío = automático)
     pub activo: bool,
 }
 
@@ -46,6 +56,29 @@ impl Sucursal {
             .bind(id)
             .fetch_optional(db)
             .await
+    }
+
+    // Sucursales en las que trabaja un usuario: la suya primero y, si puede ver
+    // todas, las demás activas
+    pub async fn para_menu(
+        db: &MySqlPool,
+        propia: Option<u64>,
+        todas: bool,
+    ) -> Result<Vec<SucursalCorta>, sqlx::Error> {
+        let filtro = if todas {
+            "(s.activo = TRUE OR s.id = ?)"
+        } else {
+            "s.id = ?"
+        };
+        sqlx::query_as(&format!(
+            "SELECT s.id, s.nombre, s.color FROM sucursales s
+             WHERE s.deleted_at IS NULL AND {filtro}
+             ORDER BY s.id = ? DESC, s.id"
+        ))
+        .bind(propia.unwrap_or(0))
+        .bind(propia.unwrap_or(0))
+        .fetch_all(db)
+        .await
     }
 
     // Nombre de una sucursal (para mostrarlo en el encabezado)
@@ -86,11 +119,12 @@ impl Sucursal {
 
     pub async fn crear(db: &MySqlPool, d: &DatosSucursal) -> Result<u64, sqlx::Error> {
         let r = sqlx::query(
-            "INSERT INTO sucursales (nombre, direccion, telefono, activo) VALUES (?, ?, ?, ?)",
+            "INSERT INTO sucursales (nombre, direccion, telefono, color, activo) VALUES (?, ?, ?, ?, ?)",
         )
         .bind(&d.nombre)
         .bind(&d.direccion)
         .bind(&d.telefono)
+        .bind(&d.color)
         .bind(d.activo)
         .execute(db)
         .await?;
@@ -99,11 +133,12 @@ impl Sucursal {
 
     pub async fn actualizar(db: &MySqlPool, id: u64, d: &DatosSucursal) -> Result<(), sqlx::Error> {
         sqlx::query(
-            "UPDATE sucursales SET nombre = ?, direccion = ?, telefono = ?, activo = ? WHERE id = ?",
+            "UPDATE sucursales SET nombre = ?, direccion = ?, telefono = ?, color = ?, activo = ? WHERE id = ?",
         )
         .bind(&d.nombre)
         .bind(&d.direccion)
         .bind(&d.telefono)
+        .bind(&d.color)
         .bind(d.activo)
         .bind(id)
         .execute(db)

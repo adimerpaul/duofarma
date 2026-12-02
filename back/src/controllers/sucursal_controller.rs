@@ -29,8 +29,15 @@ fn normalizar(mut d: DatosSucursal) -> Result<DatosSucursal, AppError> {
     d.nombre = d.nombre.trim().to_uppercase();
     d.direccion = limpiar(d.direccion);
     d.telefono = limpiar(d.telefono);
+    d.color = limpiar(d.color).map(|c| c.to_uppercase());
     if d.nombre.is_empty() {
         return Err(invalido("El nombre es requerido"));
+    }
+    // Color: #RRGGBB
+    if let Some(c) = &d.color
+        && !(c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|x| x.is_ascii_hexdigit()))
+    {
+        return Err(invalido("El color debe tener el formato #RRGGBB"));
     }
     Ok(d)
 }

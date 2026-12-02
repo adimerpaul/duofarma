@@ -110,6 +110,7 @@
                         >Fact. {{ props.row.nro_factura }} ·
                       </template>
                       {{ props.row.usuario }}
+                      <template v-if="props.row.sucursal"> · {{ props.row.sucursal }}</template>
                     </div>
                   </q-td>
                 </template>

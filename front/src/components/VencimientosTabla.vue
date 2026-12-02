@@ -7,7 +7,10 @@
         size="22px"
       />
       <div class="text-subtitle1 text-weight-bold q-mr-sm">
-        {{ vencidos ? 'Productos vencidos' : 'Productos por vencer' }}
+        {{ vencidos ? 'Productos vencidos' : 'Productos por vencer' }} ·
+        <span class="text-weight-bold" :style="{ color: sucursal.color.value }">{{
+          sucursal.nombre.value
+        }}</span>
       </div>
       <q-btn-toggle
         v-if="!vencidos"
@@ -108,10 +111,13 @@ import { api, mensajeError } from '@/boot/axios';
 import { bs, fecha } from '@/utils/productos';
 import type { LoteVencimiento } from '@/types/producto';
 import ProductoFoto from '@/components/ProductoFoto.vue';
+import { useSucursal } from '@/utils/sucursal';
 
 const props = defineProps<{ vencidos: boolean }>();
 
 const $q = useQuasar();
+const sucursal = useSucursal();
+watch(sucursal.id, () => void cargar()); // otra sucursal desde el menú
 const lotes = ref<LoteVencimiento[]>([]);
 const cargando = ref(false);
 const filtro = ref<string | null>('');
@@ -192,7 +198,10 @@ async function cargar() {
   try {
     lotes.value = (
       await api.get<LoteVencimiento[]>('/vencimientos', {
-        params: props.vencidos ? { tipo: 'vencidos' } : { tipo: 'por_vencer', dias: dias.value },
+        params: {
+          ...sucursal.params.value,
+          ...(props.vencidos ? { tipo: 'vencidos' } : { tipo: 'por_vencer', dias: dias.value }),
+        },
       })
     ).data;
   } catch (error) {

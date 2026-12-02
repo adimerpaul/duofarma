@@ -1,1 +1,0 @@
-import{M as e,h as t,l as n}from"./runtime-core.esm-bundler-DTBYMtrS.js";import{t as r}from"./VencimientosTabla-CHpxHdrk.js";var i=t({__name:`vencidos`,setup(t){return(t,i)=>(e(),n(r,{vencidos:!0}))}});export{i as default};

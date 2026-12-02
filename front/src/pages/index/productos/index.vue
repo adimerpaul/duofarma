@@ -3,7 +3,10 @@
     <!-- Barra superior compacta -->
     <div class="row items-center q-gutter-xs q-mb-xs no-wrap-md">
       <div class="text-subtitle1 text-weight-bold q-mr-sm">
-        Productos
+        Productos ·
+        <span class="text-weight-bold" :style="{ color: sucursal.color.value }">{{
+          sucursal.nombre.value
+        }}</span>
         <span class="text-caption text-grey-7">({{ paginacion.rowsNumber }})</span>
       </div>
       <q-input
@@ -566,6 +569,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useQuasar, type QTableColumn, type QTableProps } from 'quasar';
 import { api, mensajeError } from '@/boot/axios';
 import { useAuthStore } from '@/stores/auth';
+import { useRouter } from 'vue-router';
 import { bs, fecha, gananciaDe, imagenProductoUrl, porcentajeDe } from '@/utils/productos';
 import { arrastraImagen, errorFoto, imagenSoltada, subirFotoProducto } from '@/utils/soltarImagen';
 import type { DetalleCompra, Paginado, Producto } from '@/types/producto';
@@ -574,6 +578,7 @@ import BtnOpciones, { type Accion } from '@/components/BtnOpciones.vue';
 import FiltroColumna, { type Rango } from '@/components/FiltroColumna.vue';
 import { exportarProductos } from '@/utils/excelProductos';
 import HistorialProducto from '@/components/HistorialProducto.vue';
+import { useSucursal } from '@/utils/sucursal';
 
 interface Formulario {
   id: number | null;
@@ -595,6 +600,9 @@ interface Formulario {
 
 const $q = useQuasar();
 const auth = useAuthStore();
+const router = useRouter();
+// Stock de la sucursal elegida en el menú (por defecto la del usuario)
+const sucursal = useSucursal();
 
 const productos = ref<Producto[]>([]);
 const buscar = ref<string | null>('');
@@ -766,6 +774,7 @@ async function exportarExcel() {
         activos: !verEliminados.value && soloActivos.value,
         con_stock: !verEliminados.value && conStock.value,
         ...parametrosFiltro(),
+        ...sucursal.params.value,
       },
     });
     if (!data.data.length) {
@@ -789,7 +798,7 @@ async function exportarExcel() {
 
 // Texto con los filtros aplicados (va en el encabezado del Excel)
 function describirFiltros(): string {
-  const partes: string[] = [];
+  const partes: string[] = [`Sucursal: ${sucursal.nombre.value}`];
   if (verEliminados.value) partes.push('Eliminados');
   else {
     if (soloActivos.value) partes.push('Solo activos');
@@ -898,6 +907,18 @@ function accionesDe(p: Producto): Accion[] {
   const acciones: Accion[] = [
     { label: 'Stock por compra', icon: 'inventory', fn: () => verLotes(p) },
   ];
+  // Abre una compra nueva con este producto ya agregado
+  if (auth.can('Crear Compras'))
+    acciones.push({
+      label: 'Agregar compra',
+      icon: 'add_shopping_cart',
+      color: 'primary',
+      fn: () =>
+        void router.push({
+          path: '/compras/nueva',
+          query: { ...sucursal.query.value, producto: p.id },
+        }),
+    });
   // Historial: cuándo se compró y cuándo se vendió (cada pestaña según su permiso)
   if (auth.can('Ver Compras'))
     acciones.push({
@@ -1012,6 +1033,7 @@ async function cargar() {
         activos: !verEliminados.value && soloActivos.value,
         con_stock: !verEliminados.value && conStock.value,
         ...parametrosFiltro(),
+        ...sucursal.params.value,
       },
     });
     productos.value = data.data;
@@ -1034,7 +1056,7 @@ function recargar() {
   void cargar();
 }
 
-watch([buscar, soloActivos, conStock, verEliminados], recargar);
+watch([buscar, soloActivos, conStock, verEliminados, sucursal.id], recargar);
 watch([filtros, orden], recargar, { deep: true });
 
 // ── Cambio rápido de precio desde la tabla ──
@@ -1230,6 +1252,7 @@ async function verLotes(p: Producto) {
   try {
     const { data } = await api.get<{ producto: Producto; lotes: DetalleCompra[] }>(
       `/productos/${p.id}`,
+      { params: sucursal.params.value },
     );
     lotesDe.value = data.producto;
     lotes.value = data.lotes;

@@ -13,11 +13,41 @@
         />
         <div class="text-subtitle1 text-weight-medium q-ml-sm gt-xs">Farmacia DúoFarma</div>
 
-        <!-- Sucursal donde trabaja el usuario: todo lo que venda queda en ella -->
-        <div class="header-sucursal row items-center no-wrap q-ml-sm">
+        <!-- Sucursal en la que se está trabajando (la de la URL o la del usuario) -->
+        <!-- Con varias sucursales es un selector: cambia de sucursal sin salir de la página -->
+        <div
+          class="header-sucursal row items-center no-wrap q-ml-sm"
+          :class="{ 'cursor-pointer': variasSucursales }"
+          :style="{ background: sucursal.color.value }"
+        >
           <q-icon name="store" size="18px" class="q-mr-xs" />
-          <span class="ellipsis">{{ auth.user?.sucursal ?? 'Sin sucursal' }}</span>
-          <q-tooltip>Sucursal donde trabajas: tus ventas se registran aquí</q-tooltip>
+          <span class="ellipsis">{{ sucursal.nombre.value }}</span>
+          <q-icon v-if="variasSucursales" name="expand_more" size="16px" class="q-ml-xs" />
+          <q-tooltip v-if="!variasSucursales">
+            Sucursal en la que estás trabajando: inventario, compras y ventas son de esta sucursal
+          </q-tooltip>
+          <q-menu v-if="variasSucursales" anchor="bottom left" self="top left" :offset="[0, 4]">
+            <q-list dense style="min-width: 200px">
+              <q-item-label header class="q-py-xs text-caption">Cambiar de sucursal</q-item-label>
+              <q-item
+                v-for="s in sucursalesDelUsuario()"
+                :key="s.id"
+                v-close-popup
+                clickable
+                :active="s.id === sucursal.id.value"
+                active-class="text-weight-bold"
+                @click="cambiarSucursal(s.id)"
+              >
+                <q-item-section avatar style="min-width: 0">
+                  <span class="punto-sucursal" :style="{ background: colorSucursal(s.id) }" />
+                </q-item-section>
+                <q-item-section>{{ s.nombre }}</q-item-section>
+                <q-item-section v-if="s.id === sucursal.id.value" side>
+                  <q-icon name="check" size="16px" color="primary" />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
         </div>
 
         <q-space />
@@ -62,25 +92,73 @@
             </div>
           </div>
 
-          <template v-for="seccion in seccionesVisibles" :key="seccion.titulo">
-            <div class="drawer-eyebrow">{{ seccion.titulo }}</div>
-            <q-list dense>
-              <q-item
-                v-for="link in seccion.links"
-                :key="link.to"
-                :to="link.to"
-                :exact="link.to === '/' || tieneSubEnlace(link.to)"
-                clickable
-                dense
-                class="drawer-link"
-                active-class="drawer-link--active"
-              >
+          <template v-for="seccion in seccionesVisibles" :key="seccion.clave">
+            <!-- Sucursal: plegable. La actual va arriba y abierta; las demás cerradas -->
+            <q-expansion-item
+              v-if="seccion.sucursalId"
+              :model-value="abierta === seccion.sucursalId"
+              dense
+              class="drawer-sucursal"
+              :class="{ 'drawer-sucursal--actual': seccion.sucursalId === sucursal.id.value }"
+              :style="{ '--color-sucursal': colorSucursal(seccion.sucursalId) }"
+              header-class="drawer-sucursal__header"
+              expand-icon-class="text-white"
+              @update:model-value="(v: boolean) => (abierta = v ? seccion.sucursalId! : 0)"
+            >
+              <template #header>
                 <q-item-section avatar class="drawer-link__icon">
-                  <q-icon :name="link.icon" size="18px" />
+                  <q-icon name="store" size="18px" />
                 </q-item-section>
-                <q-item-section>{{ link.titulo }}</q-item-section>
-              </q-item>
-            </q-list>
+                <q-item-section>
+                  <div class="ellipsis">{{ seccion.titulo }}</div>
+                  <div
+                    v-if="seccion.sucursalId === sucursal.id.value"
+                    class="drawer-sucursal__aqui"
+                  >
+                    Estás aquí
+                  </div>
+                </q-item-section>
+              </template>
+              <!-- Enlaces de una sucursal: llevan ?sucursal=id y se marcan solo en esa sucursal -->
+              <q-list dense class="drawer-sucursal__links">
+                <q-item
+                  v-for="link in seccion.links"
+                  :key="link.to"
+                  clickable
+                  dense
+                  class="drawer-link"
+                  :class="{
+                    'drawer-link--active': enlaceSucursalActivo(link.to, seccion.sucursalId),
+                  }"
+                  @click="irASucursal(link.to, seccion.sucursalId)"
+                >
+                  <q-item-section avatar class="drawer-link__icon">
+                    <q-icon :name="link.icon" size="18px" />
+                  </q-item-section>
+                  <q-item-section>{{ link.titulo }}</q-item-section>
+                </q-item>
+              </q-list>
+            </q-expansion-item>
+            <template v-else>
+              <div class="drawer-eyebrow">{{ seccion.titulo }}</div>
+              <q-list dense>
+                <q-item
+                  v-for="link in seccion.links"
+                  :key="link.to"
+                  :to="link.to"
+                  :exact="link.to === '/' || tieneSubEnlace(link.to)"
+                  clickable
+                  dense
+                  class="drawer-link"
+                  active-class="drawer-link--active"
+                >
+                  <q-item-section avatar class="drawer-link__icon">
+                    <q-icon :name="link.icon" size="18px" />
+                  </q-item-section>
+                  <q-item-section>{{ link.titulo }}</q-item-section>
+                </q-item>
+              </q-list>
+            </template>
           </template>
 
           <q-item clickable dense class="drawer-logout" @click="salir">
@@ -102,27 +180,72 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useAuthStore } from '@/stores/auth';
-import { menu } from '@/utils/permisos';
+import { menu, type MenuLink } from '@/utils/permisos';
+import { colorSucursal, sucursalesDelUsuario, useSucursal } from '@/utils/sucursal';
 import UsuarioAvatar from '@/components/UsuarioAvatar.vue';
 import CampanaVencimientos from '@/components/CampanaVencimientos.vue';
 
 const $q = useQuasar();
+const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const sucursal = useSucursal();
 
 const drawer = ref(false);
 const version = import.meta.env.VITE_VERSION;
 
-// Solo las secciones/enlaces que el usuario tiene permiso de ver
-const seccionesVisibles = computed(() =>
+interface SeccionVisible {
+  clave: string;
+  titulo: string;
+  links: MenuLink[];
+  sucursalId?: number; // sección de una sucursal
+}
+
+// Solo las secciones/enlaces que el usuario tiene permiso de ver. La sección
+// "por sucursal" se repite una vez por cada sucursal en la que trabaja.
+const seccionesVisibles = computed<SeccionVisible[]>(() =>
   menu
-    .map((s) => ({ ...s, links: s.links.filter((l) => auth.can(l.permiso)) }))
+    .flatMap((s): SeccionVisible[] => {
+      const links = s.links.filter((l) => auth.can(l.permiso));
+      if (!s.porSucursal) return [{ clave: s.titulo, titulo: s.titulo, links }];
+      // La sucursal en la que se está trabajando va primero
+      const actual = sucursal.id.value;
+      return [...sucursalesDelUsuario()]
+        .sort((a, b) => Number(b.id === actual) - Number(a.id === actual))
+        .map((suc) => ({
+          clave: `sucursal-${suc.id}`,
+          titulo: suc.nombre,
+          links,
+          sucursalId: suc.id,
+        }));
+    })
     .filter((s) => s.links.length > 0),
 );
+
+// Sucursal desplegada en el menú: la actual (al cambiar de sucursal se despliega
+// la nueva y se pliegan las otras)
+const abierta = ref<number>(sucursal.id.value);
+watch(sucursal.id, (id) => (abierta.value = id));
+
+// Marcado si es esa página y esa sucursal ("/ventas" no se marca en "/ventas/nueva")
+function enlaceSucursalActivo(to: string, sucursalId: number) {
+  const pagina = route.path === to || (!tieneSubEnlace(to) && route.path.startsWith(to + '/'));
+  return pagina && sucursal.id.value === sucursalId;
+}
+
+function irASucursal(to: string, sucursalId: number) {
+  void router.push({ path: to, query: { sucursal: String(sucursalId) } });
+}
+
+// Selector del encabezado: misma página, otra sucursal
+const variasSucursales = computed(() => sucursalesDelUsuario().length > 1);
+function cambiarSucursal(id: number) {
+  void router.push({ path: route.path, query: { ...route.query, sucursal: String(id) } });
+}
 
 // "/ventas" no debe quedar marcado en "/ventas/nueva" (que tiene su propio enlace)
 const tieneSubEnlace = (to: string) =>
@@ -159,6 +282,12 @@ function salir() {
   background: var(--rosa-50);
   border-radius: 99px;
   padding: 3px 12px 3px 3px;
+}
+.punto-sucursal {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 .header-sucursal {
   max-width: 240px;
@@ -212,6 +341,41 @@ function salir() {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.65);
+}
+/* Sucursal plegable con su color */
+.drawer-sucursal {
+  margin-top: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.08);
+}
+.drawer-sucursal__header {
+  min-height: 34px;
+  padding: 2px 6px 2px 8px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border-left: 5px solid var(--color-sucursal);
+}
+.drawer-sucursal--actual {
+  border-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.drawer-sucursal--actual .drawer-sucursal__header {
+  background: var(--color-sucursal);
+  border-left-color: #ffffff;
+}
+.drawer-sucursal__aqui {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.drawer-sucursal__links {
+  padding: 2px 4px 4px;
 }
 .drawer-link {
   margin: 1px 0;

@@ -60,6 +60,10 @@ pub struct NuevoDetalle {
     // (para la próxima venta). Requiere "Editar Productos".
     #[serde(default)]
     pub actualizar_precio: bool,
+    // Lote elegido al vender: se descuenta primero de él y lo que no alcance sale
+    // de los demás lotes (el que vence primero). None = automático.
+    #[serde(default)]
+    pub detalle_compra_id: Option<u64>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -69,6 +73,8 @@ pub struct NuevaVenta {
     pub cliente_ci_nit: Option<String>,
     pub cliente_nombre: Option<String>,
     pub cliente_email: Option<String>,
+    // Sucursal donde se vende (y de cuyo stock sale). Por defecto la del usuario.
+    pub sucursal_id: Option<u64>,
     // No vienen del navegador: el controlador los resuelve
     #[serde(skip_deserializing)]
     pub cliente_id: Option<u64>,
@@ -91,6 +97,8 @@ pub struct NuevoMovimiento {
     pub tipo_pago: String, // EFECTIVO | QR | MIXTO
     pub monto_efectivo: Option<f64>,
     pub monto_qr: Option<f64>,
+    // Sucursal de la caja (por defecto la del usuario)
+    pub sucursal_id: Option<u64>,
 }
 
 const SELECT: &str = "
@@ -165,13 +173,15 @@ impl Venta {
     }
 
     // Guarda la venta en una transacción. El precio sale del producto y el stock
-    // se descuenta de los lotes que vencen primero (los sin vencimiento al final).
+    // se descuenta primero del lote elegido (si se eligió) y luego de los lotes
+    // que vencen primero (los sin vencimiento al final).
     // Si no alcanza (o no hay stock), el resto se vende igual sin lote.
     // Los lotes se bloquean (FOR UPDATE) para que dos ventas a la vez no vendan
     // el mismo stock. Devuelve (id, total, monto_efectivo, monto_qr).
     pub async fn crear(
         db: &MySqlPool,
         usuario_id: u64,
+        sucursal_id: u64,
         fecha: NaiveDate,
         datos: &NuevaVenta,
     ) -> Result<(u64, f64, f64, f64), AppError> {
@@ -203,10 +213,10 @@ impl Venta {
 
         let venta_id = sqlx::query(
             "INSERT INTO ventas (usuario_id, sucursal_id, cliente_id, cliente, fecha, total, tipo_pago, monto_efectivo, monto_qr)
-             VALUES (?, (SELECT sucursal_id FROM usuarios WHERE id = ?), ?, ?, ?, ?, ?, ?, ?)",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(usuario_id)
-        .bind(usuario_id) // la venta queda en la sucursal del usuario
+        .bind(sucursal_id)
         .bind(datos.cliente_id)
         .bind(datos.cliente.as_deref().unwrap_or("S/N"))
         .bind(fecha)
@@ -223,12 +233,14 @@ impl Venta {
                 "SELECT d.id, CAST(d.cantidad - d.cantidad_vendida AS SIGNED),
                         CAST(d.precio_compra AS DOUBLE)
                  FROM detalle_compras d
-                 JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO'
+                 JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO' AND c.sucursal_id = ?
                  WHERE d.producto_id = ? AND d.cantidad > d.cantidad_vendida
-                 ORDER BY d.fecha_vencimiento IS NULL, d.fecha_vencimiento, d.id
+                 ORDER BY d.id = ? DESC, d.fecha_vencimiento IS NULL, d.fecha_vencimiento, d.id
                  FOR UPDATE",
             )
+            .bind(sucursal_id) // solo el stock de la sucursal donde se vende
             .bind(d.producto_id)
+            .bind(d.detalle_compra_id.unwrap_or(0)) // el lote elegido va primero
             .fetch_all(&mut *tx)
             .await?;
 
@@ -317,6 +329,7 @@ impl Venta {
     pub async fn crear_movimiento(
         db: &MySqlPool,
         usuario_id: u64,
+        sucursal_id: u64,
         fecha: NaiveDate,
         m: &NuevoMovimiento,
     ) -> Result<(u64, f64, f64), AppError> {
@@ -330,11 +343,11 @@ impl Venta {
             .unwrap_or("S/N");
         let id = sqlx::query(
             "INSERT INTO ventas (tipo, usuario_id, sucursal_id, cliente, concepto, fecha, total, tipo_pago, monto_efectivo, monto_qr)
-             VALUES (?, ?, (SELECT sucursal_id FROM usuarios WHERE id = ?), ?, ?, ?, ?, ?, ?, ?)",
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(&m.tipo)
         .bind(usuario_id)
-        .bind(usuario_id) // queda en la sucursal del usuario
+        .bind(sucursal_id)
         .bind(persona)
         .bind(m.concepto.trim())
         .bind(fecha)

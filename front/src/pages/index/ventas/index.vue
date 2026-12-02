@@ -229,7 +229,13 @@
       </template>
     </q-table>
 
-    <MovimientoDialog v-model="dialogoMovimiento" :tipo="tipoMovimiento" @guardado="cargar" />
+    <!-- El ingreso/egreso queda en la sucursal elegida (con "Todas", en la del menú) -->
+    <MovimientoDialog
+      v-model="dialogoMovimiento"
+      :tipo="tipoMovimiento"
+      :sucursal-id="sucursalId || sucursal.id.value"
+      @guardado="cargar"
+    />
 
     <!-- Detalle -->
     <q-dialog v-model="dialogo" :maximized="$q.screen.lt.sm">
@@ -323,7 +329,7 @@ import { useAuthStore } from '@/stores/auth';
 import { bs, fecha, hoyISO } from '@/utils/productos';
 import { fechaHora } from '@/utils/formato';
 import type { DetalleVenta, TipoMovimiento, TipoPago, Venta } from '@/types/venta';
-import type { Sucursal } from '@/types/sucursal';
+import { sucursalesDelUsuario, useSucursal } from '@/utils/sucursal';
 import MovimientoDialog from '@/components/MovimientoDialog.vue';
 import { exportarVentas } from '@/utils/excel';
 import ProductoFoto from '@/components/ProductoFoto.vue';
@@ -334,16 +340,13 @@ import { useRouter } from 'vue-router';
 const $q = useQuasar();
 const auth = useAuthStore();
 
-// Sucursal: por defecto la del usuario; 0 = todas
-const sucursales = ref<Sucursal[]>([]);
-const sucursalId = ref<number>(auth.user?.sucursal_id ?? 0);
+// Sucursal: la del menú (o la del usuario); 0 = todas (solo con "Todas las Sucursales")
+const sucursal = useSucursal();
+const sucursalId = ref<number>(sucursal.id.value);
+watch(sucursal.id, (id) => (sucursalId.value = id)); // otra sucursal desde el menú
 const opcionesSucursal = computed(() => {
-  const lista = sucursales.value.length
-    ? sucursales.value.map((s) => ({ id: s.id, nombre: s.nombre }))
-    : auth.user?.sucursal_id
-      ? [{ id: auth.user.sucursal_id, nombre: auth.user.sucursal ?? 'Mi sucursal' }]
-      : [];
-  return [{ id: 0, nombre: 'Todas' }, ...lista];
+  const lista = sucursalesDelUsuario();
+  return auth.can('Todas las Sucursales') ? [{ id: 0, nombre: 'Todas' }, ...lista] : lista;
 });
 const nombreSucursalFiltro = computed(
   () => opcionesSucursal.value.find((s) => s.id === sucursalId.value)?.nombre ?? 'Todas',
@@ -559,7 +562,16 @@ function rehacer(v: Venta) {
   }).onOk(() => {
     api
       .put(`/ventas/${v.id}/anular`)
-      .then(() => router.push({ path: '/ventas/nueva', query: { rehacer: String(v.id) } }))
+      // La corrección se vende en la misma sucursal que la venta original
+      .then(() =>
+        router.push({
+          path: '/ventas/nueva',
+          query: {
+            rehacer: String(v.id),
+            sucursal: String(v.sucursal_id ?? sucursal.id.value),
+          },
+        }),
+      )
       .catch((error) => avisar('negative', mensajeError(error)));
   });
 }
@@ -590,14 +602,6 @@ async function cargar() {
 watch([desde, hasta, sucursalId], () => {
   if (desde.value && hasta.value) void cargar();
 });
-
-async function cargarSucursales() {
-  try {
-    sucursales.value = (await api.get<Sucursal[]>('/sucursales')).data;
-  } catch {
-    // Sin la lista igual se ve la sucursal propia; el filtro queda limitado
-  }
-}
 
 async function ver(v: Venta) {
   actual.value = v;
@@ -640,7 +644,6 @@ function anular(v: Venta) {
 
 onMounted(() => {
   void cargar();
-  void cargarSucursales();
 });
 </script>
 

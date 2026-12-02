@@ -1,5 +1,16 @@
 <template>
   <q-page class="q-pa-xs">
+    <!-- Sucursal donde se vende: bien visible y con su color -->
+    <div
+      class="barra-sucursal row items-center no-wrap q-mb-xs"
+      :style="{ background: sucursal.color.value }"
+    >
+      <q-icon name="store" size="22px" class="q-mr-sm" />
+      <span class="barra-sucursal__etiqueta">Vendiendo en</span>
+      <span class="barra-sucursal__nombre ellipsis">{{ sucursal.nombre.value }}</span>
+      <q-space />
+      <span class="barra-sucursal__nota gt-sm">El stock y la venta son de esta sucursal</span>
+    </div>
     <q-banner v-if="rehaciendo" dense rounded class="bg-orange-1 text-orange-10 q-mb-xs">
       <template #avatar><q-icon name="edit_note" color="warning" /></template>
       Corrigiendo la venta <b>#{{ rehaciendo }}</b> (ya anulada): se cargaron sus productos, precios
@@ -90,7 +101,7 @@
                 'producto--sin-stock': p.stock <= 0,
                 'producto--soltar': soltandoSobre === p.id,
               }"
-              @click="agregar(p)"
+              @click="void agregar(p)"
               @dragover="(e: DragEvent) => alArrastrar(e, p)"
               @dragleave="(e: DragEvent) => alSalir(e, p)"
               @drop.prevent.stop="(e: DragEvent) => alSoltar(e, p)"
@@ -132,10 +143,23 @@
 
       <!-- CANASTA -->
       <div class="col-12 col-md-4">
-        <q-card flat bordered class="canasta">
+        <q-card
+          ref="canastaRef"
+          flat
+          bordered
+          class="canasta"
+          :style="altoCanasta ? { height: altoCanasta + 'px' } : undefined"
+        >
           <div class="row items-center no-wrap q-px-sm" style="min-height: 34px">
             <q-icon name="shopping_basket" color="primary" size="18px" class="q-mr-xs" />
             <span class="text-weight-bold">Canasta ({{ canasta.length }})</span>
+            <q-badge
+              class="q-ml-xs"
+              :style="{ background: sucursal.color.value }"
+              :label="sucursal.nombre.value"
+            >
+              <q-tooltip>La venta se registra y descuenta stock de esta sucursal</q-tooltip>
+            </q-badge>
             <q-space />
             <q-btn
               v-if="canasta.length"
@@ -161,7 +185,7 @@
             </div>
             <div
               v-for="(it, i) in canasta"
-              :key="it.producto_id"
+              :key="it.uid"
               class="renglon"
               :class="{ 'renglon--sin-stock': it.cantidad > it.stock }"
             >
@@ -206,6 +230,17 @@
                   class="nuevo-precio"
                   :label="`Guardar ${bs(it.precio_venta)} como nuevo precio (antes ${bs(it.precio_lista)})`"
                 />
+                <!-- Lote del que sale este renglón (se eligió al agregar) -->
+                <div v-if="loteElegido(it)" class="lote-unico">
+                  <q-icon name="inventory_2" size="11px" /> Lote
+                  {{ textoLote(loteElegido(it)!) }}
+                </div>
+                <div
+                  v-if="loteElegido(it) && it.cantidad > libre(loteElegido(it)!)"
+                  class="lote-unico text-orange-9"
+                >
+                  Este lote tiene {{ libre(loteElegido(it)!) }}: el resto sale de otros lotes
+                </div>
               </div>
               <div class="renglon__cantidad">
                 <q-btn flat round dense size="xs" icon="remove" @click="cambiar(it, -1)" />
@@ -293,12 +328,69 @@
       </div>
     </div>
 
+    <!-- ELEGIR LOTE: el producto tiene varios lotes con stock -->
+    <q-dialog v-model="eligiendoLote">
+      <q-card v-if="loteDe" style="width: 440px; max-width: 95vw">
+        <q-card-section class="row items-center no-wrap q-py-sm bg-primary text-white">
+          <q-icon name="inventory_2" size="20px" class="q-mr-sm" />
+          <div class="ellipsis">
+            <div class="text-caption" style="line-height: 1">¿De qué lote vendes?</div>
+            <div class="text-weight-bold ellipsis">{{ loteDe.producto.nombre }}</div>
+          </div>
+          <q-space />
+          <q-btn icon="close" flat round dense v-close-popup />
+        </q-card-section>
+        <q-list separator>
+          <q-item
+            v-for="(l, n) in loteDe.lotes"
+            :key="l.id"
+            clickable
+            v-close-popup
+            :disable="quedaEnLote(l) <= 0"
+            @click="agregarDeLote(loteDe.producto, loteDe.lotes, l)"
+          >
+            <q-item-section avatar>
+              <q-avatar
+                size="32px"
+                :color="n === 0 ? 'orange-2' : 'grey-3'"
+                :text-color="n === 0 ? 'orange-10' : 'grey-8'"
+                icon="event"
+              />
+            </q-item-section>
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Lote {{ l.lote || 'S/L' }}</q-item-label>
+              <q-item-label caption>
+                Vence {{ fecha(l.fecha_vencimiento) || 'sin fecha' }}
+                <q-badge v-if="n === 0" color="orange-8" class="q-ml-xs">Vence primero</q-badge>
+              </q-item-label>
+            </q-item-section>
+            <q-item-section side class="text-right">
+              <q-item-label
+                class="text-weight-bold"
+                :class="quedaEnLote(l) > 0 ? 'text-positive' : 'text-grey-6'"
+              >
+                {{ quedaEnLote(l) }} disp.
+              </q-item-label>
+              <q-item-label v-if="cantidadDeLote(l.id)" caption>
+                {{ cantidadDeLote(l.id) }} en canasta
+              </q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
+    </q-dialog>
+
     <!-- REALIZAR VENTA -->
     <q-dialog v-model="dialogo" persistent>
       <q-card style="width: 720px; max-width: 95vw">
-        <q-card-section class="row items-center q-py-sm bg-primary text-white">
+        <q-card-section
+          class="row items-center q-py-sm text-white"
+          :style="{ background: sucursal.color.value }"
+        >
           <q-icon name="point_of_sale" size="20px" class="q-mr-sm" />
-          <span class="text-subtitle1 text-weight-bold">Realizar venta</span>
+          <span class="text-subtitle1 text-weight-bold">
+            Realizar venta · {{ sucursal.nombre.value }}
+          </span>
           <q-space />
           <q-btn icon="close" flat round dense :disable="guardando" v-close-popup />
         </q-card-section>
@@ -474,11 +566,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { useQuasar } from 'quasar';
 import { api, mensajeError } from '@/boot/axios';
-import { bs, imagenProductoUrl } from '@/utils/productos';
-import type { Paginado, Producto } from '@/types/producto';
+import { bs, fecha, imagenProductoUrl } from '@/utils/productos';
+import type { DetalleCompra, Paginado, Producto } from '@/types/producto';
 import type { DetalleVenta, TipoPago, Venta } from '@/types/venta';
 import type { Cliente } from '@/types/cliente';
 import ProductoFoto from '@/components/ProductoFoto.vue';
@@ -487,8 +588,10 @@ import { imprimirVenta } from '@/utils/ticket';
 import { arrastraImagen, errorFoto, imagenSoltada, subirFotoProducto } from '@/utils/soltarImagen';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useSucursal } from '@/utils/sucursal';
 
 interface Item {
+  uid: number; // clave del renglón: un producto puede ir en varios renglones (uno por lote)
   producto_id: number;
   nombre: string;
   unidad: string;
@@ -499,7 +602,11 @@ interface Item {
   precio_compra: number; // costo (para mostrar la ganancia)
   nuevo_precio: boolean; // guardar precio_venta como nuevo precio del producto
   cantidad: number;
+  lotes: DetalleCompra[]; // lotes con stock (el que vence primero arriba)
+  detalle_compra_id: number | null; // lote elegido; null = automático
 }
+
+let siguienteUid = 1;
 
 const POR_PAGINA = 48;
 const CI_SN = '0';
@@ -508,7 +615,9 @@ const $q = useQuasar();
 
 // Productos
 const buscar = ref<string | null>('');
-const soloConStock = ref(false);
+// "Solo con stock": activo por defecto y se recuerda la elección
+const soloConStock = ref(localStorage.getItem('soloConStockDuofarma') !== '0');
+watch(soloConStock, (v) => localStorage.setItem('soloConStockDuofarma', v ? '1' : '0'));
 // Por defecto se busca por nombre, marca o código (no por genérico)
 const conGenerico = ref(false);
 const productos = ref<Producto[]>([]);
@@ -535,6 +644,8 @@ const redondear = (v: number) => Math.round(v * 100) / 100;
 
 const route = useRoute();
 const router = useRouter();
+// Se vende en esta sucursal (la del menú o la del usuario) y de su stock
+const sucursal = useSucursal();
 
 // Recibo al cobrar (se recuerda la elección)
 const imprimirRecibo = ref(localStorage.getItem('imprimirReciboDuofarma') !== '0');
@@ -548,18 +659,19 @@ const pagoPrevio = ref<{ tipo: TipoPago; efectivo: number; qr: number } | null>(
 async function cargarRehacer(id: number) {
   try {
     const { data } = await api.get<{ venta: Venta; detalles: DetalleVenta[] }>(`/ventas/${id}`);
-    // Un renglón por lote: se junta por producto y precio
+    // Se junta por producto, lote y precio (cada renglón vuelve a su lote)
     const porProducto = new Map<
       string,
-      { producto_id: number; cantidad: number; precio: number }
+      { producto_id: number; lote_id: number | null; cantidad: number; precio: number }
     >();
     for (const d of data.detalles) {
-      const clave = `${d.producto_id}-${d.precio_venta}`;
+      const clave = `${d.producto_id}-${d.detalle_compra_id ?? 0}-${d.precio_venta}`;
       const it = porProducto.get(clave);
       if (it) it.cantidad += d.cantidad;
       else
         porProducto.set(clave, {
           producto_id: d.producto_id,
+          lote_id: d.detalle_compra_id,
           cantidad: d.cantidad,
           precio: d.precio_venta,
         });
@@ -567,9 +679,13 @@ async function cargarRehacer(id: number) {
     // Datos actuales del producto (stock y precio de lista de hoy)
     const items = await Promise.all(
       [...porProducto.values()].map(async (x) => {
-        const p = (await api.get<{ producto: Producto }>(`/productos/${x.producto_id}`)).data
-          .producto;
+        const p = (
+          await api.get<{ producto: Producto }>(`/productos/${x.producto_id}`, {
+            params: sucursal.params.value,
+          })
+        ).data.producto;
         return {
+          uid: siguienteUid++,
           producto_id: p.id,
           nombre: p.nombre,
           unidad: p.unidad,
@@ -582,10 +698,13 @@ async function cargarRehacer(id: number) {
           // guarda como nuevo precio salvo que el usuario lo cambie
           nuevo_precio: false,
           cantidad: x.cantidad,
+          lotes: [],
+          detalle_compra_id: x.lote_id,
         } satisfies Item;
       }),
     );
     canasta.value = items;
+    for (const it of canasta.value) void cargarLotes(it);
     const v = data.venta;
     const conCliente = v.cliente_ci_nit && v.cliente_ci_nit !== CI_SN;
     clientePrevio.value = conCliente
@@ -643,14 +762,14 @@ async function cargar() {
         generico: conGenerico.value,
         pagina: pagina.value,
         por_pagina: POR_PAGINA,
+        ...sucursal.params.value,
       },
     });
     productos.value = data.data;
     paginas.value = Math.max(1, Math.ceil(data.total / data.por_pagina));
     // Refresca el stock de lo que ya está en la canasta
     for (const p of data.data) {
-      const it = canasta.value.find((i) => i.producto_id === p.id);
-      if (it) it.stock = p.stock;
+      for (const it of canasta.value) if (it.producto_id === p.id) it.stock = p.stock;
     }
   } catch (error) {
     avisar('negative', mensajeError(error));
@@ -664,17 +783,72 @@ watch([buscar, soloConStock, conGenerico], () => {
   void cargar();
 });
 
+// Otra sucursal desde el menú: el stock y los lotes de la canasta son los de ella
+watch(sucursal.id, async () => {
+  pagina.value = 1;
+  void cargar();
+  await Promise.all(
+    canasta.value.map(async (it) => {
+      it.lotes = [];
+      it.detalle_compra_id = null;
+      try {
+        const { data } = await api.get<DetalleCompra[]>(`/ventas/lotes/${it.producto_id}`, {
+          params: sucursal.params.value,
+        });
+        it.lotes = data;
+        it.stock = data.reduce((s, l) => s + libre(l), 0);
+        it.detalle_compra_id = data[0]?.id ?? null;
+        loteCambiado(it);
+      } catch {
+        // Sin lotes se vende igual: el servidor descuenta del que vence primero
+      }
+    }),
+  );
+});
+
 const enCanasta = (id: number) => canasta.value.some((it) => it.producto_id === id);
 const cantidadEnCanasta = (id: number) =>
-  canasta.value.find((it) => it.producto_id === id)?.cantidad ?? 0;
+  canasta.value
+    .filter((it) => it.producto_id === id)
+    .reduce((s, it) => s + (Number(it.cantidad) || 0), 0);
 
-function agregar(p: Producto) {
-  const it = canasta.value.find((i) => i.producto_id === p.id);
+// Clic en un producto:
+//  · sin stock / sin lotes -> se agrega igual (el servidor lo vende sin lote)
+//  · un solo lote          -> se agrega de ese lote
+//  · varios lotes          -> se pregunta de qué lote se vende
+async function agregar(p: Producto) {
+  if (p.stock <= 0) {
+    agregarDeLote(p, [], null);
+    return;
+  }
+  let lotes: DetalleCompra[] = [];
+  try {
+    const { data } = await api.get<DetalleCompra[]>(`/ventas/lotes/${p.id}`, {
+      params: sucursal.params.value,
+    });
+    lotes = data;
+  } catch (error) {
+    avisar('negative', mensajeError(error, 'No se pudieron cargar los lotes'));
+  }
+  if (lotes.length > 1) {
+    loteDe.value = { producto: p, lotes };
+    eligiendoLote.value = true;
+  } else {
+    agregarDeLote(p, lotes, lotes[0] ?? null);
+  }
+}
+
+// Suma 1 al renglón de ese producto y lote, o crea el renglón
+function agregarDeLote(p: Producto, lotes: DetalleCompra[], lote: DetalleCompra | null) {
+  const loteId = lote?.id ?? null;
+  const it = canasta.value.find((i) => i.producto_id === p.id && i.detalle_compra_id === loteId);
   if (it) {
     it.cantidad = (Number(it.cantidad) || 0) + 1;
+    if (lotes.length) it.lotes = lotes;
     return;
   }
   canasta.value.push({
+    uid: siguienteUid++,
     producto_id: p.id,
     nombre: p.nombre,
     unidad: p.unidad,
@@ -682,10 +856,48 @@ function agregar(p: Producto) {
     stock: p.stock,
     precio_venta: p.precio_venta,
     precio_lista: p.precio_venta,
-    precio_compra: p.precio_compra,
+    // La ganancia se calcula con el costo del lote elegido
+    precio_compra: lote?.precio_compra ?? p.precio_compra,
     nuevo_precio: false,
     cantidad: 1,
+    lotes,
+    detalle_compra_id: loteId,
   });
+}
+
+// ── Lotes ──
+const eligiendoLote = ref(false);
+const loteDe = ref<{ producto: Producto; lotes: DetalleCompra[] } | null>(null);
+const libre = (l: DetalleCompra) => l.cantidad - l.cantidad_vendida;
+const textoLote = (l: DetalleCompra) =>
+  `${l.lote || 'S/L'} · vence ${fecha(l.fecha_vencimiento) || '—'} · ${libre(l)} disp.`;
+const loteElegido = (it: Item) => it.lotes.find((l) => l.id === it.detalle_compra_id);
+const cantidadDeLote = (loteId: number) =>
+  canasta.value
+    .filter((it) => it.detalle_compra_id === loteId)
+    .reduce((s, it) => s + (Number(it.cantidad) || 0), 0);
+// Lo que queda del lote descontando lo que ya está en la canasta
+const quedaEnLote = (l: DetalleCompra) => libre(l) - cantidadDeLote(l.id);
+
+// Al corregir una venta: trae los lotes para mostrar de cuál sale cada renglón
+async function cargarLotes(it: Item) {
+  try {
+    const { data } = await api.get<DetalleCompra[]>(`/ventas/lotes/${it.producto_id}`, {
+      params: sucursal.params.value,
+    });
+    it.lotes = data;
+    // Si su lote ya no tiene stock, el servidor descuenta del que vence primero
+    if (!data.some((l) => l.id === it.detalle_compra_id)) it.detalle_compra_id = null;
+    loteCambiado(it);
+  } catch {
+    // Sin lotes se vende igual: el servidor descuenta del que vence primero
+  }
+}
+
+// La ganancia se calcula con el costo del lote elegido
+function loteCambiado(it: Item) {
+  const l = loteElegido(it);
+  if (l) it.precio_compra = l.precio_compra;
 }
 
 // ── Precio y ganancia al vender ──
@@ -733,7 +945,7 @@ async function alSoltar(e: DragEvent, p: Producto) {
 const puedeCrearProducto = computed(() => auth.can('Crear Productos'));
 const productoRapido = ref(false);
 function alCrearProducto(p: Producto) {
-  agregar(p);
+  void agregar(p);
   avisar('positive', `${p.nombre} agregado a la canasta`);
 }
 
@@ -846,6 +1058,7 @@ async function guardar() {
     const { data } = await api.post<{ id: number; total: number; precios_actualizados?: number }>(
       '/ventas',
       {
+        sucursal_id: sucursal.id.value || null,
         cliente_ci_nit: esSN.value ? CI_SN : cliente.value.ci_nit.trim(),
         cliente_nombre: esSN.value ? null : cliente.value.nombre,
         cliente_email: esSN.value ? null : cliente.value.email || null,
@@ -858,6 +1071,7 @@ async function guardar() {
           precio_venta: redondear(Number(it.precio_venta)),
           actualizar_precio:
             puedeCambiarPrecio.value && it.nuevo_precio && it.precio_venta !== it.precio_lista,
+          detalle_compra_id: it.detalle_compra_id,
         })),
       },
     );
@@ -874,7 +1088,7 @@ async function guardar() {
       rehaciendo.value = null;
       clientePrevio.value = null;
       pagoPrevio.value = null;
-      void router.replace('/ventas/nueva');
+      void router.replace({ path: '/ventas/nueva', query: sucursal.query.value });
     }
     if (imprimirRecibo.value) {
       try {
@@ -892,14 +1106,61 @@ async function guardar() {
   }
 }
 
+// ── Alto de la canasta (escritorio) ──
+// Ocupa solo lo visible desde donde empieza hasta el borde de abajo, así el botón
+// "Confirmar venta" siempre se ve aunque arriba estén la barra de sucursal o el aviso.
+const canastaRef = useTemplateRef<{ $el: HTMLElement }>('canastaRef');
+const altoCanasta = ref<number | null>(null);
+const TOPE_STICKY = 59; // = top del sticky en el CSS
+function medirCanasta() {
+  const el = canastaRef.value?.$el;
+  if (!el || window.innerWidth < 1024) {
+    altoCanasta.value = null; // en celular manda el CSS
+    return;
+  }
+  const arriba = Math.max(el.getBoundingClientRect().top, TOPE_STICKY);
+  altoCanasta.value = Math.max(300, Math.floor(window.innerHeight - arriba - 4));
+}
+watch(rehaciendo, () => void nextTick(medirCanasta));
+
 onMounted(() => {
   void cargar();
   const id = Number(route.query.rehacer);
   if (id > 0) void cargarRehacer(id);
+  window.addEventListener('resize', medirCanasta);
+  window.addEventListener('scroll', medirCanasta, { passive: true });
+  void nextTick(medirCanasta);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', medirCanasta);
+  window.removeEventListener('scroll', medirCanasta);
 });
 </script>
 
 <style scoped>
+.barra-sucursal {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.barra-sucursal__etiqueta {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+  margin-right: 8px;
+}
+.barra-sucursal__nombre {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.barra-sucursal__nota {
+  font-size: 12px;
+  opacity: 0.85;
+}
 .producto {
   cursor: pointer;
   border-radius: 10px;
@@ -1102,6 +1363,22 @@ onMounted(() => {
 }
 .cantidad {
   width: 40px;
+}
+.lote-select {
+  margin-top: 2px;
+  max-width: 100%;
+}
+.lote-select :deep(.q-field__control),
+.lote-select :deep(.q-field__native),
+.lote-select :deep(.q-field__marginal) {
+  height: 22px;
+  min-height: 22px;
+  font-size: 10.5px;
+  padding: 0 3px;
+}
+.lote-unico {
+  font-size: 10px;
+  color: #757575;
 }
 .cantidad :deep(.q-field__control),
 .cantidad :deep(.q-field__native) {

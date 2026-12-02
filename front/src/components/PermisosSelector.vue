@@ -4,6 +4,23 @@
       <q-icon name="admin_panel_settings" size="18px" color="primary" class="q-mr-xs" />
       <span class="text-subtitle2 text-weight-bold">Permisos</span>
       <q-space />
+      <!-- Perfiles rápidos: marcan los permisos típicos de cada uno -->
+      <q-btn
+        v-for="p in PERFILES"
+        :key="p.nombre"
+        dense
+        no-caps
+        unelevated
+        size="sm"
+        :icon="p.icon"
+        :label="p.nombre"
+        :color="perfilActual === p.nombre ? 'primary' : 'grey-3'"
+        :text-color="perfilActual === p.nombre ? 'white' : 'grey-9'"
+        class="q-mr-xs q-px-sm"
+        @click="aplicarPerfil(p)"
+      >
+        <q-tooltip max-width="260px">{{ p.ayuda }}</q-tooltip>
+      </q-btn>
       <q-badge color="primary" outline>{{ modelValue.length }} activos</q-badge>
       <q-btn dense flat round size="sm" icon="done_all" class="q-ml-xs" @click="marcar(true)">
         <q-tooltip>Activar todos los visibles</q-tooltip>
@@ -95,6 +112,7 @@ const ICONOS: Record<string, string> = {
   Ventas: 'point_of_sale',
   Caja: 'lock_clock',
   Reportes: 'summarize',
+  Sucursales: 'store',
 };
 const icono = (modulo: string) => ICONOS[modulo] ?? 'apps';
 
@@ -124,6 +142,53 @@ function alternar(id: number) {
   if (nuevos.has(id)) nuevos.delete(id);
   else nuevos.add(id);
   emit('update:modelValue', [...nuevos]);
+}
+
+// ── Perfiles: Admin (todo) y Vendedor (vender en su sucursal) ──
+interface Perfil {
+  nombre: string;
+  icon: string;
+  ayuda: string;
+  permisos: string[] | 'todos';
+}
+const PERFILES: Perfil[] = [
+  {
+    nombre: 'Admin',
+    icon: 'admin_panel_settings',
+    ayuda: 'Todos los permisos: dashboard, todas las sucursales, ganancias, usuarios…',
+    permisos: 'todos',
+  },
+  {
+    nombre: 'Vendedor',
+    icon: 'point_of_sale',
+    ayuda:
+      'Vender en su sucursal: nueva venta, ver ventas, clientes, productos, ingresos/egresos y vencimientos. Sin dashboard ni ganancias.',
+    permisos: [
+      'Crear Ventas',
+      'Ver Ventas',
+      'Registrar Ingresos',
+      'Registrar Egresos',
+      'Ver Productos',
+      'Ver Clientes',
+      'Crear Clientes',
+      'Ver Vencimientos',
+    ],
+  },
+];
+
+const idsDe = (p: Perfil) =>
+  p.permisos === 'todos'
+    ? props.permisos.map((x) => x.id)
+    : props.permisos.filter((x) => (p.permisos as string[]).includes(x.nombre)).map((x) => x.id);
+
+// Perfil que coincide exactamente con lo marcado (para resaltarlo)
+const perfilActual = computed(() => {
+  const actual = [...seleccionados.value].sort().join();
+  return PERFILES.find((p) => idsDe(p).sort().join() === actual)?.nombre ?? null;
+});
+
+function aplicarPerfil(p: Perfil) {
+  emit('update:modelValue', idsDe(p));
 }
 
 // Solo sobre lo visible con el filtro actual

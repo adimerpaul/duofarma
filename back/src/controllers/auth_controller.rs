@@ -3,7 +3,7 @@ use crate::auth::{self, UsuarioAuth};
 use crate::errors::AppError;
 use crate::models::audit::Audit;
 use crate::models::permiso::Permiso;
-use crate::models::sucursal::Sucursal;
+use crate::models::sucursal::{Sucursal, SucursalCorta};
 use crate::models::token::Token;
 use crate::models::usuario::{PASSWORD_POR_DEFECTO, Usuario};
 use crate::peticion::InfoPeticion;
@@ -41,6 +41,9 @@ pub struct UsuarioConPermisos {
     #[serde(flatten)]
     usuario: Usuario,
     sucursal: Option<String>, // nombre de su sucursal (se muestra en el encabezado)
+    // Sucursales en las que puede trabajar (el menú tiene una sección por cada una):
+    // todas las activas con "Todas las Sucursales", si no solo la suya
+    sucursales: Vec<SucursalCorta>,
     permisos: Vec<String>,
 }
 
@@ -50,9 +53,12 @@ pub async fn con_permisos(
 ) -> Result<UsuarioConPermisos, AppError> {
     let permisos = Permiso::nombres_de(db, usuario.id).await?;
     let sucursal = Sucursal::nombre_de(db, usuario.sucursal_id).await?;
+    let todas = permisos.iter().any(|p| p == "Todas las Sucursales");
+    let sucursales = Sucursal::para_menu(db, usuario.sucursal_id, todas).await?;
     Ok(UsuarioConPermisos {
         usuario,
         sucursal,
+        sucursales,
         permisos,
     })
 }

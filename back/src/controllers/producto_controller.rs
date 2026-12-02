@@ -71,6 +71,7 @@ pub struct ListarQuery {
     orden: Option<String>,  // nombre de columna
     desc: Option<bool>,
     exportar: Option<bool>, // reporte Excel: trae todo lo filtrado en una sola página
+    sucursal_id: Option<u64>, // stock de esta sucursal (por defecto la del usuario)
 }
 
 // Filtros por columna (como el autofiltro de Excel), leídos de la URL:
@@ -124,6 +125,7 @@ pub async fn index(
     {
         yo.exigir(&db, "Crear Compras").await?;
     }
+    let sucursal_id = yo.sucursal(&db, q.sucursal_id).await?;
     let (textos, rangos) = filtros_por_columna(&params);
     // El reporte completo solo para quien ve el catálogo
     let exportar = q.exportar.unwrap_or(false);
@@ -152,6 +154,7 @@ pub async fn index(
         orden: q.orden.as_deref(),
         descendente: q.desc.unwrap_or(false),
         sin_generico: !q.generico.unwrap_or(true),
+        sucursal_id: Some(sucursal_id),
     };
     let (datos, total) = Producto::paginar(&db, &filtro).await?;
     Ok(Json(json!({
@@ -185,15 +188,25 @@ pub async fn parecidos(
     ))
 }
 
-// GET /api/productos/{id} -> producto + lotes (compras) de donde sale su stock
+#[derive(Deserialize)]
+pub struct SucursalQuery {
+    sucursal_id: Option<u64>,
+}
+
+// GET /api/productos/{id}?sucursal_id=2 -> producto + lotes (compras) de donde
+// sale su stock en esa sucursal (por defecto la del usuario)
 pub async fn show(
     State(db): State<MySqlPool>,
     Extension(yo): Extension<UsuarioAuth>,
     Path(id): Path<u64>,
+    Query(q): Query<SucursalQuery>,
 ) -> Result<impl IntoResponse, AppError> {
     yo.exigir(&db, "Ver Productos").await?;
-    let producto = Producto::buscar(&db, id).await?.ok_or_else(no_encontrado)?;
-    let lotes = Compra::lotes_de_producto(&db, id).await?;
+    let sucursal_id = yo.sucursal(&db, q.sucursal_id).await?;
+    let producto = Producto::buscar_en_sucursal(&db, id, Some(sucursal_id))
+        .await?
+        .ok_or_else(no_encontrado)?;
+    let lotes = Compra::lotes_de_producto(&db, id, sucursal_id).await?;
     Ok(Json(json!({ "producto": producto, "lotes": lotes })))
 }
 
@@ -392,13 +405,19 @@ pub async fn historial(
     let producto = Producto::buscar_con_eliminados(&db, id)
         .await?
         .ok_or_else(no_encontrado)?;
+    // Con "Todas las Sucursales" se ve todo; si no, solo lo de su sucursal
+    let sucursal_id = if yo.todas_las_sucursales(&db).await? {
+        None
+    } else {
+        Some(yo.sucursal(&db, None).await?)
+    };
     let compras = if yo.exigir(&db, "Ver Compras").await.is_ok() {
-        Some(historial::compras_de(&db, id).await?)
+        Some(historial::compras_de(&db, id, sucursal_id).await?)
     } else {
         None
     };
     let ventas = if yo.exigir(&db, "Ver Ventas").await.is_ok() {
-        Some(historial::ventas_de(&db, id).await?)
+        Some(historial::ventas_de(&db, id, sucursal_id).await?)
     } else {
         None
     };

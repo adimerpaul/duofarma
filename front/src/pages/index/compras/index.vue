@@ -1,7 +1,12 @@
 <template>
   <q-page class="q-pa-sm">
     <div class="row items-center q-gutter-xs q-mb-xs">
-      <div class="text-subtitle1 text-weight-bold q-mr-sm">Compras</div>
+      <div class="text-subtitle1 text-weight-bold q-mr-sm">
+        Compras ·
+        <span class="text-weight-bold" :style="{ color: sucursal.color.value }">{{
+          sucursal.nombre.value
+        }}</span>
+      </div>
       <q-input v-model="desde" type="date" dense outlined bg-color="white" class="campo-fecha" />
       <span class="text-grey-7">a</span>
       <q-input v-model="hasta" type="date" dense outlined bg-color="white" class="campo-fecha" />
@@ -48,7 +53,7 @@
         icon="add_shopping_cart"
         label="Nueva compra"
         class="q-px-sm"
-        to="/compras/nueva"
+        :to="{ path: '/compras/nueva', query: sucursal.query.value }"
       />
     </div>
 
@@ -182,6 +187,10 @@ import { anchoGuardado, guardarAncho, imprimirCompra, type AnchoPapel } from '@/
 import type { Compra, DetalleCompra } from '@/types/producto';
 import ProductoFoto from '@/components/ProductoFoto.vue';
 import BtnOpciones, { type Accion } from '@/components/BtnOpciones.vue';
+import { useSucursal } from '@/utils/sucursal';
+
+// Compras de la sucursal elegida en el menú (por defecto la del usuario)
+const sucursal = useSucursal();
 
 const $q = useQuasar();
 const auth = useAuthStore();
@@ -251,6 +260,15 @@ const columnasDetalle: QTableColumn<DetalleCompra>[] = [
   { name: 'producto', label: 'Producto', field: 'producto', align: 'left' },
   { name: 'cantidad', label: 'Cant.', field: 'cantidad', align: 'right' },
   { name: 'vendida', label: 'Vend.', field: 'cantidad_vendida', align: 'right' },
+  // Lo que queda del lote: se va restando con cada venta
+  {
+    name: 'queda',
+    label: 'Queda',
+    field: (r) => r.cantidad - r.cantidad_vendida,
+    align: 'right',
+    classes: (r) =>
+      'text-weight-bold ' + (r.cantidad - r.cantidad_vendida > 0 ? 'text-positive' : 'text-grey-6'),
+  },
   {
     name: 'pc',
     label: 'P. compra',
@@ -291,7 +309,9 @@ async function cargar() {
   cargando.value = true;
   try {
     compras.value = (
-      await api.get<Compra[]>('/compras', { params: { desde: desde.value, hasta: hasta.value } })
+      await api.get<Compra[]>('/compras', {
+        params: { desde: desde.value, hasta: hasta.value, ...sucursal.params.value },
+      })
     ).data;
   } catch (error) {
     avisar('negative', mensajeError(error));
@@ -300,7 +320,7 @@ async function cargar() {
   }
 }
 
-watch([desde, hasta], () => {
+watch([desde, hasta, sucursal.id], () => {
   if (desde.value && hasta.value) void cargar();
 });
 

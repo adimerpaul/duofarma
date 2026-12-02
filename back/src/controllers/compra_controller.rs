@@ -31,19 +31,23 @@ fn limpiar(valor: Option<String>) -> Option<String> {
 pub struct ListarQuery {
     desde: Option<NaiveDate>,
     hasta: Option<NaiveDate>,
+    sucursal_id: Option<u64>, // por defecto la del usuario
 }
 
-// GET /api/compras?desde=2026-11-01&hasta=2026-11-30 (por defecto: últimos 30 días)
+// GET /api/compras?desde=2026-11-01&hasta=2026-11-30&sucursal_id=1 (por defecto: últimos 30 días)
 pub async fn index(
     State(db): State<MySqlPool>,
     Extension(yo): Extension<UsuarioAuth>,
     Query(q): Query<ListarQuery>,
 ) -> Result<impl IntoResponse, AppError> {
     yo.exigir(&db, "Ver Compras").await?;
+    let sucursal_id = yo.sucursal(&db, q.sucursal_id).await?;
     let hoy = Local::now().date_naive();
     let hasta = q.hasta.unwrap_or(hoy);
     let desde = q.desde.unwrap_or(hasta - Duration::days(30));
-    Ok(Json(Compra::entre_fechas(&db, desde, hasta).await?))
+    Ok(Json(
+        Compra::entre_fechas(&db, desde, hasta, sucursal_id).await?,
+    ))
 }
 
 // GET /api/compras/{id} -> cabecera + detalle
@@ -54,6 +58,7 @@ pub async fn show(
 ) -> Result<impl IntoResponse, AppError> {
     yo.exigir(&db, "Ver Compras").await?;
     let compra = Compra::buscar(&db, id).await?.ok_or_else(no_encontrada)?;
+    yo.sucursal(&db, Some(compra.sucursal_id)).await?; // de otra sucursal: solo con permiso
     let detalles = Compra::detalles(&db, id).await?;
     Ok(Json(json!({ "compra": compra, "detalles": detalles })))
 }
@@ -66,6 +71,8 @@ pub async fn store(
     Json(mut datos): Json<NuevaCompra>,
 ) -> Result<impl IntoResponse, AppError> {
     yo.exigir(&db, "Crear Compras").await?;
+    let sucursal_id = yo.sucursal(&db, datos.sucursal_id).await?;
+    datos.sucursal_id = Some(sucursal_id);
     if let Some(proveedor_id) = datos.proveedor_id
         && !Proveedor::existe(&db, proveedor_id).await?
     {
@@ -93,7 +100,7 @@ pub async fn store(
         return Err(invalido("Uno de los productos no existe o fue eliminado"));
     }
 
-    let (id, total) = Compra::crear(&db, yo.usuario_id, &datos).await?;
+    let (id, total) = Compra::crear(&db, yo.usuario_id, sucursal_id, &datos).await?;
     Audit::registrar(
         &db,
         &info,
@@ -119,6 +126,7 @@ pub async fn anular(
 ) -> Result<impl IntoResponse, AppError> {
     yo.exigir(&db, "Anular Compras").await?;
     let compra = Compra::buscar(&db, id).await?.ok_or_else(no_encontrada)?;
+    yo.sucursal(&db, Some(compra.sucursal_id)).await?;
     if compra.estado != "ACTIVO" {
         return Err(invalido("La compra ya está anulada"));
     }
@@ -143,19 +151,23 @@ pub async fn anular(
 
 #[derive(Deserialize)]
 pub struct VencimientosQuery {
-    tipo: Option<String>, // "por_vencer" (por defecto) | "vencidos"
-    dias: Option<i64>,    // ventana para "por_vencer" (por defecto 90)
+    tipo: Option<String>,     // "por_vencer" (por defecto) | "vencidos"
+    dias: Option<i64>,        // ventana para "por_vencer" (por defecto 90)
+    sucursal_id: Option<u64>, // por defecto la del usuario
 }
 
-// GET /api/vencimientos?tipo=por_vencer&dias=90
-// Lotes con stock que ya vencieron o vencen pronto
+// GET /api/vencimientos?tipo=por_vencer&dias=90&sucursal_id=1
+// Lotes con stock de la sucursal que ya vencieron o vencen pronto
 pub async fn vencimientos(
     State(db): State<MySqlPool>,
     Extension(yo): Extension<UsuarioAuth>,
     Query(q): Query<VencimientosQuery>,
 ) -> Result<impl IntoResponse, AppError> {
     yo.exigir(&db, "Ver Vencimientos").await?;
+    let sucursal_id = yo.sucursal(&db, q.sucursal_id).await?;
     let vencidos = q.tipo.as_deref() == Some("vencidos");
     let dias = q.dias.unwrap_or(90).clamp(1, 730);
-    Ok(Json(LoteVencimiento::listar(&db, vencidos, dias).await?))
+    Ok(Json(
+        LoteVencimiento::listar(&db, sucursal_id, vencidos, dias).await?,
+    ))
 }

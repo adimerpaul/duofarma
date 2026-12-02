@@ -144,6 +144,10 @@ pub fn rutas(db: MySqlPool) -> Router {
             "/api/ventas/movimientos",
             post(venta_controller::store_movimiento),
         )
+        .route(
+            "/api/ventas/lotes/{producto_id}",
+            get(venta_controller::lotes),
+        )
         .route("/api/ventas/{id}", get(venta_controller::show))
         .route("/api/ventas/{id}/anular", put(venta_controller::anular))
         // Proveedores

@@ -9,14 +9,12 @@ pub struct Token {
     pub usuario_id: u64,
     pub nombre: String,
     pub last_used_at: Option<NaiveDateTime>,
-    pub expires_at: NaiveDateTime,
+    pub expires_at: Option<NaiveDateTime>, // None = no vence (dura hasta el logout)
     pub created_at: NaiveDateTime,
 }
 
-const HORAS_DE_VIDA: i64 = 12; // una jornada de trabajo
-
 impl Token {
-    // $usuario->createToken('nombre')
+    // $usuario->createToken('nombre'). La sesión no vence: dura hasta cerrar sesión.
     pub async fn crear(
         db: &MySqlPool,
         usuario_id: u64,
@@ -25,12 +23,11 @@ impl Token {
     ) -> Result<u64, sqlx::Error> {
         let resultado = sqlx::query(
             "INSERT INTO personal_access_tokens (usuario_id, nombre, token, expires_at)
-             VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL ? HOUR))",
+             VALUES (?, ?, ?, NULL)",
         )
         .bind(usuario_id)
         .bind(nombre)
         .bind(hash)
-        .bind(HORAS_DE_VIDA)
         .execute(db)
         .await?;
         Ok(resultado.last_insert_id())
@@ -46,7 +43,7 @@ impl Token {
             "SELECT t.id, t.usuario_id
              FROM personal_access_tokens t
              JOIN usuarios u ON u.id = t.usuario_id
-             WHERE t.token = ? AND t.expires_at > NOW()
+             WHERE t.token = ? AND (t.expires_at IS NULL OR t.expires_at > NOW())
                AND u.deleted_at IS NULL AND u.bloqueado = FALSE",
         )
         .bind(hash)

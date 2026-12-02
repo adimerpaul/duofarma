@@ -21,8 +21,15 @@ pub const UNIDADES: [&str; 14] = [
 
 // Columnas de productos + stock calculado de los lotes (compras activas).
 // Lo vendido sin stock no lo descuenta: el stock solo sale de las compras.
+// Con sucursal: solo el stock de esa sucursal (sus compras); sin ella, el de todas.
 // Los DECIMAL se leen como DOUBLE para no depender de otra librería.
-const SELECT: &str = "
+// (El id de sucursal es un número: se puede poner en el SQL sin riesgo.)
+pub fn select_productos(sucursal_id: Option<u64>) -> String {
+    let por_sucursal = sucursal_id
+        .map(|id| format!(" AND c.sucursal_id = {id}"))
+        .unwrap_or_default();
+    format!(
+        "
     SELECT p.id, p.codigo, p.nombre, p.nombre_comun, p.composicion, p.marca, p.distribuidora,
            p.unidad, p.registro_sanitario, p.pais_origen, p.descripcion, p.imagen,
            CAST(p.precio_compra AS DOUBLE) AS precio_compra,
@@ -35,12 +42,11 @@ const SELECT: &str = "
     LEFT JOIN (
         SELECT d.producto_id, SUM(d.cantidad) AS comprada, SUM(d.cantidad_vendida) AS vendida
         FROM detalle_compras d
-        JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO'
+        JOIN compras c ON c.id = d.compra_id AND c.estado = 'ACTIVO'{por_sucursal}
         GROUP BY d.producto_id
-    ) s ON s.producto_id = p.id";
-
-// Para otros módulos (ej. models/parecidos.rs)
-pub const SELECT_PRODUCTOS: &str = SELECT;
+    ) s ON s.producto_id = p.id"
+    )
+}
 
 // Modelo Producto (sin columna cantidad: el stock sale de detalle_compras)
 #[derive(Serialize, FromRow)]
@@ -136,6 +142,8 @@ pub struct Filtro<'a> {
     pub descendente: bool,
     // true -> "buscar" no mira el nombre genérico (solo nombre, marca y código)
     pub sin_generico: bool,
+    // Stock de esta sucursal (None = de todas)
+    pub sucursal_id: Option<u64>,
 }
 
 // Valor que se enlaza a la consulta (en el mismo orden que los "?")
@@ -205,7 +213,8 @@ impl Producto {
         }
         let filtro = format!(" WHERE {}", condiciones.join(" AND "));
 
-        let sql_total = format!("SELECT COUNT(*) FROM ({SELECT}{filtro}) t");
+        let select = select_productos(f.sucursal_id);
+        let sql_total = format!("SELECT COUNT(*) FROM ({select}{filtro}) t");
         let mut q_total = sqlx::query_as::<_, (i64,)>(&sql_total);
         for v in &valores {
             q_total = match v {
@@ -227,7 +236,7 @@ impl Producto {
             }
             None => "p.nombre".to_string(),
         };
-        let sql = format!("{SELECT}{filtro} ORDER BY {orden} LIMIT ? OFFSET ?");
+        let sql = format!("{select}{filtro} ORDER BY {orden} LIMIT ? OFFSET ?");
         let mut q = sqlx::query_as::<_, Producto>(&sql);
         for v in &valores {
             q = match v {
@@ -247,7 +256,17 @@ impl Producto {
     }
 
     pub async fn buscar(db: &MySqlPool, id: u64) -> Result<Option<Producto>, sqlx::Error> {
-        sqlx::query_as(&format!("{SELECT} WHERE p.id = ? AND p.deleted_at IS NULL"))
+        Self::buscar_en_sucursal(db, id, None).await
+    }
+
+    // Con el stock de una sucursal (None = de todas)
+    pub async fn buscar_en_sucursal(
+        db: &MySqlPool,
+        id: u64,
+        sucursal_id: Option<u64>,
+    ) -> Result<Option<Producto>, sqlx::Error> {
+        let select = select_productos(sucursal_id);
+        sqlx::query_as(&format!("{select} WHERE p.id = ? AND p.deleted_at IS NULL"))
             .bind(id)
             .fetch_optional(db)
             .await
@@ -257,7 +276,7 @@ impl Producto {
         db: &MySqlPool,
         id: u64,
     ) -> Result<Option<Producto>, sqlx::Error> {
-        sqlx::query_as(&format!("{SELECT} WHERE p.id = ?"))
+        sqlx::query_as(&format!("{} WHERE p.id = ?", select_productos(None)))
             .bind(id)
             .fetch_optional(db)
             .await

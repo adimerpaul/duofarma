@@ -1,8 +1,21 @@
 <template>
   <q-page class="q-pa-sm">
     <div class="row items-center q-mb-xs">
-      <q-btn flat round dense size="sm" icon="arrow_back" color="grey-7" to="/compras" />
-      <div class="text-subtitle1 text-weight-bold q-ml-xs">Nueva compra</div>
+      <q-btn
+        flat
+        round
+        dense
+        size="sm"
+        icon="arrow_back"
+        color="grey-7"
+        :to="{ path: '/compras', query: sucursal.query.value }"
+      />
+      <div class="text-subtitle1 text-weight-bold q-ml-xs">
+        Nueva compra ·
+        <span class="text-weight-bold" :style="{ color: sucursal.color.value }">{{
+          sucursal.nombre.value
+        }}</span>
+      </div>
       <span class="text-caption text-grey-7 q-ml-sm">
         Clic en un producto para agregarlo · cada renglón es un lote que suma stock
       </span>
@@ -48,7 +61,13 @@
                 @click="agregar(p)"
               >
                 <q-item-section avatar class="q-pr-sm" style="min-width: 0">
-                  <ProductoFoto :imagen="p.imagen" size="30px" />
+                  <!-- Clic en la foto: la abre en grande (no agrega el producto) -->
+                  <ProductoFoto
+                    :imagen="p.imagen"
+                    size="30px"
+                    :class="{ 'foto-ampliable': p.imagen }"
+                    @click="(e: MouseEvent) => verFoto(e, p)"
+                  />
                 </q-item-section>
                 <q-item-section style="min-width: 0">
                   <div class="nombre ellipsis" :title="p.nombre">{{ p.nombre }}</div>
@@ -121,7 +140,7 @@
                       Agrega productos desde la lista de la izquierda
                     </td>
                   </tr>
-                  <template v-for="(it, i) in items" :key="it.producto_id">
+                  <template v-for="(it, i) in items" :key="it.uid">
                     <tr class="fila-principal">
                       <td class="celda-nombre">
                         <div class="nombre ellipsis" :title="it.nombre">
@@ -312,21 +331,35 @@
         </q-form>
       </div>
     </div>
+
+    <!-- Foto del producto en grande -->
+    <q-dialog v-model="fotoAbierta">
+      <q-card v-if="fotoProducto" class="foto-grande">
+        <q-card-section class="row items-center no-wrap q-py-xs q-px-sm">
+          <div class="text-weight-bold ellipsis">{{ fotoProducto.nombre }}</div>
+          <q-space />
+          <q-btn icon="close" flat round dense v-close-popup />
+        </q-card-section>
+        <img :src="imagenProductoUrl(fotoProducto.imagen)!" :alt="fotoProducto.nombre" />
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { api, mensajeError } from '@/boot/axios';
 import { useAuthStore } from '@/stores/auth';
-import { bs, gananciaDe, hoyISO, porcentajeDe } from '@/utils/productos';
+import { bs, gananciaDe, hoyISO, imagenProductoUrl, porcentajeDe } from '@/utils/productos';
 import { imprimirCompra } from '@/utils/ticket';
 import type { Compra, DetalleCompra, Paginado, Producto, Proveedor } from '@/types/producto';
 import ProductoFoto from '@/components/ProductoFoto.vue';
+import { useSucursal } from '@/utils/sucursal';
 
 interface Item {
+  uid: number; // clave del renglón: un mismo producto puede ir en varios renglones (lotes)
   producto_id: number;
   nombre: string;
   unidad: string;
@@ -339,8 +372,21 @@ interface Item {
 }
 
 const $q = useQuasar();
+
+// Foto del producto en grande (solo si tiene foto; si no, el clic agrega el producto)
+const fotoAbierta = ref(false);
+const fotoProducto = ref<Producto | null>(null);
+function verFoto(e: MouseEvent, p: Producto) {
+  if (!p.imagen) return;
+  e.stopPropagation();
+  fotoProducto.value = p;
+  fotoAbierta.value = true;
+}
 const router = useRouter();
+const route = useRoute();
 const auth = useAuthStore();
+// La mercadería entra al stock de esta sucursal (la del menú o la del usuario)
+const sucursal = useSucursal();
 
 const cabecera = ref({
   proveedor_id: null as number | null,
@@ -365,7 +411,12 @@ async function buscarProductos() {
   buscando.value = true;
   try {
     const { data } = await api.get<Paginado<Producto>>('/productos', {
-      params: { buscar: buscar.value ?? '', activos: true, por_pagina: 50 },
+      params: {
+        buscar: buscar.value ?? '',
+        activos: true,
+        por_pagina: 50,
+        ...sucursal.params.value,
+      },
     });
     if (n === pedido) resultados.value = data.data;
   } catch (error) {
@@ -374,17 +425,16 @@ async function buscarProductos() {
     if (n === pedido) buscando.value = false;
   }
 }
-watch(buscar, buscarProductos);
+watch([buscar, sucursal.id], buscarProductos);
 
 const enCarrito = computed(() => new Set(items.value.map((it) => it.producto_id)));
 
+// Cada clic agrega un renglón nuevo: así un mismo producto puede entrar con
+// varios lotes / fechas de vencimiento en la misma compra.
+let siguienteUid = 1;
 function agregar(p: Producto) {
-  const existente = items.value.find((it) => it.producto_id === p.id);
-  if (existente) {
-    existente.cantidad = (Number(existente.cantidad) || 0) + 1;
-    return;
-  }
   items.value.push({
+    uid: siguienteUid++,
     producto_id: p.id,
     nombre: p.nombre,
     unidad: p.unidad,
@@ -533,6 +583,7 @@ async function guardar() {
   try {
     const { data } = await api.post<{ id: number }>('/compras', {
       ...cabecera.value,
+      sucursal_id: sucursal.id.value || null,
       detalles: items.value.map((it) => ({
         producto_id: it.producto_id,
         cantidad: Number(it.cantidad),
@@ -547,7 +598,7 @@ async function guardar() {
       const r = await api.get<{ compra: Compra; detalles: DetalleCompra[] }>(`/compras/${data.id}`);
       imprimirCompra(r.data.compra, r.data.detalles);
     }
-    await router.push('/compras');
+    await router.push({ path: '/compras', query: sucursal.query.value });
   } catch (error) {
     $q.notify({
       type: 'negative',
@@ -559,13 +610,47 @@ async function guardar() {
   }
 }
 
+// Viene de Productos → "Agregar compra": ese producto entra ya en la compra
+async function agregarDesdeQuery() {
+  const id = Number(route.query.producto);
+  if (!(id > 0)) return;
+  try {
+    const { data } = await api.get<{ producto: Producto }>(`/productos/${id}`, {
+      params: sucursal.params.value,
+    });
+    agregar(data.producto);
+  } catch (error) {
+    $q.notify({ type: 'negative', message: mensajeError(error, 'No se pudo cargar el producto') });
+  }
+  // al recargar no se vuelve a agregar (sigue en la misma sucursal)
+  void router.replace({ path: '/compras/nueva', query: sucursal.query.value });
+}
+
 onMounted(() => {
   void buscarProductos();
   void cargarProveedores();
+  void agregarDesdeQuery();
 });
 </script>
 
 <style scoped>
+.foto-ampliable {
+  cursor: zoom-in;
+}
+.foto-ampliable:hover {
+  border-color: var(--q-primary);
+}
+.foto-grande {
+  width: 520px;
+  max-width: 92vw;
+}
+.foto-grande img {
+  display: block;
+  width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+  background: #fff;
+}
 .panel {
   height: calc(100vh - 54px - 52px);
   min-height: 420px;

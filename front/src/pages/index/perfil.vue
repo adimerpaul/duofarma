@@ -182,7 +182,7 @@ interface Sesion {
   id: number;
   nombre: string;
   last_used_at: string | null;
-  expires_at: string;
+  expires_at: string | null; // null = no vence
   created_at: string;
 }
 

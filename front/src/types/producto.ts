@@ -36,6 +36,8 @@ export interface Compra {
   id: number;
   usuario_id: number;
   usuario: string | null;
+  sucursal_id: number; // sucursal a la que entró la mercadería
+  sucursal: string | null;
   proveedor_id: number | null;
   proveedor: string | null;
   proveedor_nit: string | null;
@@ -107,6 +109,7 @@ export interface CompraDeProducto {
   proveedor: string | null;
   nro_factura: string | null;
   usuario: string | null;
+  sucursal: string | null;
   cantidad: number;
   cantidad_vendida: number;
   precio_compra: number;

@@ -3,63 +3,107 @@
   <component name="ChangeListManager">
     <list default="true" id="2c4ca76a-b334-4c8a-88c2-56d226828aea" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/auth.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/auth.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/catalogo_permisos.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/catalogo_permisos.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/controllers/auth_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/auth_controller.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/controllers/compra_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/compra_controller.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/controllers/dashboard_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/dashboard_controller.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/controllers/producto_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/producto_controller.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/controllers/sucursal_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/sucursal_controller.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/back/src/controllers/venta_controller.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/controllers/venta_controller.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/back/src/models/mod.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/mod.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/compra.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/compra.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/dashboard.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/dashboard.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/historial.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/historial.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/parecidos.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/parecidos.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/producto.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/producto.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/sucursal.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/sucursal.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/models/token.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/token.rs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/back/src/models/venta.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/models/venta.rs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/(index)-DLmJ9K-V.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/CambiarPassword-BQijz8bj.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QSelect-Cm7M6jnx.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QTable-BmC0NSIg.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/UsuarioAvatar-DU0lMn6z.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/VencimientosTabla-BjP7-tlk.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/clientes-BPLCaNhD.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/compras-NHqK4aSm.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/index-8Tz9P8id.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/login-Vykfh8vp.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-BuImgW5S.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-K9kRf9y7.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/pages-DBwPI55j.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/perfil-BHGfwmoH.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/por-vencer-f6MwOAB5.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/productos-B2tcUt-9.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/proveedores-BTwqdrU0.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/sucursales-pIt4cIqy.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/useApi-A8c8Zi5P-07vdupaF.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/usuarios-CNjkLk5K.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/vencidos-YwMrUD3m.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ventas-DxbbZ55a.js" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ventas-Xoub-i1G.css" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-120x120.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-120x120.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-152x152.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-152x152.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-167x167.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-167x167.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-180x180.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/apple-icon-180x180.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-128x128.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-128x128.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-192x192.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-192x192.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-256x256.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-256x256.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-384x384.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-384x384.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-512x512.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-maskable-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/icon-maskable-512x512.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/icon-monochrome-512x512.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/icons/safari-pinned-tab.svg" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/icons/safari-pinned-tab.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/back/src/routes.rs" beforeDir="false" afterPath="$PROJECT_DIR$/back/src/routes.rs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/(index)-EcB2znok.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/(index)-_-z83nwO.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/BtnOpciones-OK1UamKp.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/CambiarPassword-DBWbfG_x.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ClosePopup-DBnFGuDM.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ProductoFoto-BjJnFwdD.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QBadge-CgJScL9x.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QBanner-BqzubJPG.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QBtn-yCBxVtm3.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QBtnDropdown-BHZvAr1F.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QBtnGroup-DH3gIH6Z.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QBtnToggle-BybOI496.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QCheckbox-CUZxFuZg.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QChip-C4jsUskr.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QForm-BdLCx8Ez.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QInput-BnJSekw2.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QItemLabel-BEOnd16B.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QLayout-XDVHl2YI.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QMarkupTable-DPmPbhoT.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QPage-CQLhIH5m.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QScrollArea-CrlTlSQ2.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QSelect-DTlSgUfb.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QSpace-CtgIS3sc.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QTable-C2OWPpvt.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/QTooltip-BiSoOGg9.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/UsuarioAvatar-TweJIpmh.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/VencimientosTabla-B0ohJl25.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/VencimientosTabla-CHpxHdrk.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/_...path_-e3JHLupg.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/clientes-Kap0Pp73.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/compras-CmRClUNA.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/compras-DsOgOdOl.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/detached-fullscreen-Ca98a66n.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/focusout-CoDxFNDg.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/format-BqiLxD7M.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/index-D1mK5QJO.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/login-_gHEttSg.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-CGk79Cc5.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-CROJtVpC.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-DFGs-Elp.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/nueva-DNiiNwH6.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/pages-BHBDl7Uy.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/pages-BvLYxHJk.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/perfil-DBqMBR0G.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/perfil-WL25ivXP.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/por-vencer-Dgh4fP2l.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/prevent-scroll-DBU0YUYy.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/productos-BFJ13Q0q.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/productos-CwLj_ryV.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/proveedores-JMVsGtXy.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/runtime-core.esm-bundler-DTBYMtrS.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/soltarImagen-BUL1JUu7.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/sucursales-BKI1HI3O.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/sucursales-DOSESgd9.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/use-element-size-DuUXWTgN.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/use-id-CQ4_Fr-R.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/use-scroll-DFIpyDRv.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/use-transition-DTzj195z.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/useApi-A8c8Zi5P-DWJShisa.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/usuarios-1A12EdrI.css" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/usuarios-CccMZlMC.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/vencidos-B6YOSkKr.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ventas-CkPil4QB.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/dist/pwa/assets/ventas-DrTSF1vs.css" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/front/dist/pwa/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/dist/pwa/manifest.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/manifest.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/front/dist/pwa/sw.js" beforeDir="false" afterPath="$PROJECT_DIR$/front/dist/pwa/sw.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/front/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-120x120.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-120x120.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-152x152.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-152x152.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-167x167.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-167x167.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/apple-icon-180x180.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/apple-icon-180x180.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-128x128.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-128x128.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-192x192.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-192x192.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-256x256.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-256x256.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-384x384.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-384x384.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-512x512.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-maskable-512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/icon-maskable-512x512.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/icon-monochrome-512x512.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/public/icons/safari-pinned-tab.svg" beforeDir="false" afterPath="$PROJECT_DIR$/front/public/icons/safari-pinned-tab.svg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/front/src-pwa/manifest.json" beforeDir="false" afterPath="$PROJECT_DIR$/front/src-pwa/manifest.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/components/CampanaVencimientos.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/components/CampanaVencimientos.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/components/HistorialProducto.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/components/HistorialProducto.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/components/MovimientoDialog.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/components/MovimientoDialog.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/components/PermisosSelector.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/components/PermisosSelector.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/components/VencimientosTabla.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/components/VencimientosTabla.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/(index).vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/(index).vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/compras/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/compras/index.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/compras/nueva.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/compras/nueva.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/perfil.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/perfil.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/productos/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/productos/index.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/sucursales.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/sucursales.vue" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/front/src/pages/index/ventas/index.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/ventas/index.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/pages/index/ventas/nueva.vue" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/pages/index/ventas/nueva.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/types/producto.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/types/producto.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/types/sucursal.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/types/sucursal.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/types/usuario.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/types/usuario.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/front/src/utils/permisos.ts" beforeDir="false" afterPath="$PROJECT_DIR$/front/src/utils/permisos.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -125,7 +169,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1795958012968</updated>
-      <workItem from="1795958014357" duration="9475000" />
+      <workItem from="1795958014357" duration="13801000" />
     </task>
     <servers />
   </component>

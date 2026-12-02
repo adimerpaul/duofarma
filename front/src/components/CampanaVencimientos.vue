@@ -48,7 +48,7 @@
           label="Ver todos los por vencer"
           icon-right="chevron_right"
           class="full-width"
-          to="/vencimientos/por-vencer"
+          :to="{ path: '/vencimientos/por-vencer', query: sucursal.query.value }"
           v-close-popup
         />
       </q-card>
@@ -57,17 +57,21 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api } from '@/boot/axios';
 import { useAuthStore } from '@/stores/auth';
 import { fecha } from '@/utils/productos';
 import type { LoteVencimiento } from '@/types/producto';
 import ProductoFoto from '@/components/ProductoFoto.vue';
+import { useSucursal } from '@/utils/sucursal';
 
 const DIAS = 60;
 const CADA_MS = 5 * 60 * 1000; // se refresca cada 5 minutos
 
 const auth = useAuthStore();
+// Lo por vencer de la sucursal en la que se está trabajando
+const sucursal = useSucursal();
+watch(sucursal.id, () => void cargar());
 const lotes = ref<LoteVencimiento[]>([]);
 const cargando = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -77,7 +81,7 @@ async function cargar() {
   cargando.value = true;
   try {
     const { data } = await api.get<LoteVencimiento[]>('/vencimientos', {
-      params: { tipo: 'por_vencer', dias: DIAS },
+      params: { ...sucursal.params.value, tipo: 'por_vencer', dias: DIAS },
     });
     lotes.value = [...data].sort((a, b) => a.dias - b.dias);
   } catch {

@@ -137,7 +137,11 @@ import { useQuasar } from 'quasar';
 import { api, mensajeError } from '@/boot/axios';
 import type { TipoPago } from '@/types/venta';
 
-const props = defineProps<{ modelValue: boolean; tipo: 'INGRESO' | 'EGRESO' }>();
+const props = defineProps<{
+  modelValue: boolean;
+  tipo: 'INGRESO' | 'EGRESO';
+  sucursalId?: number; // sucursal de la caja (sin ella, la del usuario)
+}>();
 const emit = defineEmits<{ 'update:modelValue': [abierto: boolean]; guardado: [] }>();
 
 const $q = useQuasar();
@@ -185,6 +189,7 @@ async function guardar() {
   try {
     const { data } = await api.post<{ message: string }>('/ventas/movimientos', {
       tipo: props.tipo,
+      sucursal_id: props.sucursalId || null,
       concepto: concepto.value,
       persona: persona.value,
       monto: redondear(Number(monto.value)),

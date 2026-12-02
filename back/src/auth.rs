@@ -26,6 +26,45 @@ impl UsuarioAuth {
             &format!("No tienes el permiso \"{permiso}\""),
         ))
     }
+
+    // Sucursal en la que se trabaja (inventario, compras, ventas, vencimientos).
+    // Sin pedir ninguna -> la del usuario. Otra distinta exige "Todas las Sucursales".
+    pub async fn sucursal(&self, db: &MySqlPool, pedida: Option<u64>) -> Result<u64, AppError> {
+        let (propia,): (Option<u64>,) =
+            sqlx::query_as("SELECT sucursal_id FROM usuarios WHERE id = ?")
+                .bind(self.usuario_id)
+                .fetch_one(db)
+                .await?;
+        match (pedida.filter(|&id| id > 0), propia) {
+            (None, Some(propia)) => Ok(propia),
+            (Some(id), Some(propia)) if id == propia => Ok(propia),
+            (None, None) => Err(AppError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Tu usuario no tiene sucursal asignada. Pide que te asignen una en Usuarios.",
+            )),
+            (Some(id), _) => {
+                self.exigir(db, "Todas las Sucursales").await?;
+                let (n,): (i64,) = sqlx::query_as(
+                    "SELECT COUNT(*) FROM sucursales WHERE id = ? AND deleted_at IS NULL",
+                )
+                .bind(id)
+                .fetch_one(db)
+                .await?;
+                if n == 0 {
+                    return Err(AppError::new(
+                        StatusCode::NOT_FOUND,
+                        "La sucursal no existe o fue eliminada",
+                    ));
+                }
+                Ok(id)
+            }
+        }
+    }
+
+    // ¿Puede ver lo de todas las sucursales a la vez?
+    pub async fn todas_las_sucursales(&self, db: &MySqlPool) -> Result<bool, AppError> {
+        Ok(Permiso::usuario_tiene(db, self.usuario_id, "Todas las Sucursales").await?)
+    }
 }
 
 // Genera un token aleatorio de 64 caracteres

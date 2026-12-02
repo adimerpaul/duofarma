@@ -64,7 +64,12 @@
       <template #body-cell-nombre="props">
         <q-td :props="props">
           <div class="row items-center no-wrap">
-            <q-icon name="store" color="primary" size="18px" class="q-mr-sm" />
+            <q-icon
+              name="store"
+              size="18px"
+              class="q-mr-sm"
+              :style="{ color: props.row.color || colorAutomatico(props.row.id) }"
+            />
             <span class="text-weight-bold">{{ props.row.nombre }}</span>
             <q-badge v-if="props.row.id === auth.user?.sucursal_id" color="accent" class="q-ml-xs"
               >Tu sucursal</q-badge
@@ -110,6 +115,39 @@
             <div class="col-6">
               <q-input v-model="form.telefono" label="Teléfono" dense outlined />
             </div>
+            <!-- Color: se ve en el menú, el encabezado y al vender -->
+            <div class="col-12 q-mt-xs">
+              <div class="text-caption text-grey-7 q-mb-xs">
+                Color (para saber en qué sucursal se está trabajando)
+              </div>
+              <div class="row items-center q-gutter-xs">
+                <button
+                  v-for="c in COLORES"
+                  :key="c"
+                  type="button"
+                  class="muestra"
+                  :class="{ 'muestra--elegida': form.color.toUpperCase() === c }"
+                  :style="{ background: c }"
+                  :aria-label="`Color ${c}`"
+                  @click="form.color = c"
+                />
+                <q-btn round dense flat size="sm" icon="palette" color="grey-8">
+                  <q-tooltip>Otro color</q-tooltip>
+                  <q-popup-proxy>
+                    <q-color v-model="form.color" format-model="hex" no-header-tabs />
+                  </q-popup-proxy>
+                </q-btn>
+              </div>
+              <div
+                class="vista-color row items-center no-wrap q-mt-sm"
+                :style="{ background: form.color || '#757575' }"
+              >
+                <q-icon name="store" size="18px" class="q-mr-sm" />
+                <span class="text-weight-bold ellipsis">
+                  {{ form.nombre.trim().toUpperCase() || 'NOMBRE DE LA SUCURSAL' }}
+                </span>
+              </div>
+            </div>
             <div class="col-12 row items-center q-mt-xs">
               <q-toggle v-model="form.activo" label="Activa" dense size="sm" />
               <q-space />
@@ -140,6 +178,7 @@ import { api, mensajeError } from '@/boot/axios';
 import { useAuthStore } from '@/stores/auth';
 import type { Sucursal } from '@/types/sucursal';
 import BtnOpciones, { type Accion } from '@/components/BtnOpciones.vue';
+import { COLORES, colorAutomatico } from '@/utils/sucursal';
 
 const $q = useQuasar();
 const auth = useAuthStore();
@@ -156,6 +195,7 @@ const vacio = () => ({
   nombre: '',
   direccion: '',
   telefono: '',
+  color: '',
   activo: true,
 });
 const form = ref(vacio());
@@ -212,9 +252,16 @@ function abrir(s: Sucursal | null) {
         nombre: s.nombre,
         direccion: s.direccion ?? '',
         telefono: s.telefono ?? '',
+        color: s.color || colorAutomatico(s.id),
         activo: s.activo,
       }
-    : vacio();
+    : // Nueva: un color que todavía no use otra sucursal
+      {
+        ...vacio(),
+        color:
+          COLORES.find((c) => !sucursales.value.some((s) => s.color?.toUpperCase() === c)) ??
+          COLORES[0]!,
+      };
   dialogo.value = true;
 }
 
@@ -227,6 +274,8 @@ async function guardar() {
     dialogo.value = false;
     avisar('positive', id ? 'Sucursal actualizada' : 'Sucursal creada');
     await cargar();
+    // El menú y el encabezado toman el nombre y color nuevos
+    await auth.cargarUsuario().catch(() => undefined);
   } catch (error) {
     avisar('negative', mensajeError(error, 'Error al guardar'));
   } finally {
@@ -290,6 +339,24 @@ onMounted(cargar);
   padding: 2px 8px;
   height: auto;
   font-size: 12.5px;
+}
+.muestra {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #cfcfcf;
+  cursor: pointer;
+  padding: 0;
+}
+.muestra--elegida {
+  box-shadow: 0 0 0 3px #424242;
+}
+.vista-color {
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 13px;
 }
 .estado {
   padding: 1px 8px;
